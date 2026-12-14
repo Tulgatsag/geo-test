@@ -278,6 +278,10 @@ render = function() {
     e.q.forEach((q, i) => {
       const x = v[i];
       if (x == null) return;
+      if (q.fr) {
+        frSet(q, i, x);
+        return;
+      }
       if (q.o) [].concat(x).forEach((k) => {
         const inp = app.querySelector(`[name=q${i}][value="${k}"]`);
         if (inp) inp.checked = true;
@@ -297,6 +301,10 @@ render = function() {
   const keep = () => {
     const o = {};
     e.q.forEach((q, i) => {
+      if (q.fr) {
+        if (frDone(q, i)) o[i] = frVal(q, i);
+        return;
+      }
       if (q.o) {
         const c = [...app.querySelectorAll(`[name=q${i}]:checked`)].map((x) => +x.value);
         if (c.length) o[i] = Array.isArray(q.a) ? c : c[0];
@@ -320,7 +328,7 @@ render = function() {
   const sub = document.getElementById("sub"), orig = sub && sub.onclick;
   if (sub && orig) sub.onclick = () => {
     const bad = e.q.map((q, i) => {
-      if (q.o) return 0;
+      if (q.o || q.fr) return 0;
       const v = ((app.querySelector(`[data-t="${i}"]`) || {}).value || "").trim();
       return v && !window.gzTextOk(v, { min: 6, need: 0 }).ok ? i + 1 : 0;
     }).filter(Boolean);
@@ -351,6 +359,11 @@ grade = function() {
       return h >= Math.ceil(kw.length / 2) ? "+" : h ? "~" : "-";
     };
     const ia = e.q.map((q, i) => {
+      if (q.fr) {
+        if (!frDone(q, i)) return "0";
+        const r = frScore(q, i, false) / (q.p || 1);
+        return r >= 0.99 ? "+" : r > 0 ? "~" : "-";
+      }
       if (!q.o) return okw(q, i);
       const c = [...app.querySelectorAll(`[name=q${i}]:checked`)].map((x) => +x.value);
       if (!c.length) return "0";
@@ -378,7 +391,7 @@ grade = function() {
       return !v ? "[ХООСОН] " : !window.gzTextOk(v, { min: 6, need: 0 }).ok ? "[УТГАГҮЙ] " : "";
     };
     e.q.forEach((q, i) => {
-      if (q.o) return;
+      if (q.o || q.fr) return;
       const ta = app.querySelector(`[data-t="${i}"]`);
       if (!ta) return;
       const v = ta.value.trim(), r = window.gzTextOk(v, { min: 6, need: 0 }), d = document.createElement("div");
@@ -387,7 +400,7 @@ grade = function() {
       d.textContent = !v ? "⚠️ Хоосон үлдээсэн — энэ асуултад оноо авахгүй." : !r.ok ? "⚠️ Хариулт тооцогдохгүй: " + r.msg + " Багш шалгана." : "✓ Хариулт хүлээн авлаа — багш шалгуураар үнэлнэ.";
       ta.after(d);
     });
-    const open = "[АШ:" + ia + "]\n" + e.q.map((q, i) => q.o ? null : `${i + 1}) ${oflag(i)}${(app.querySelector(`[data-t="${i}"]`) || {}).value || "—"}`).filter(Boolean).join("\n");
+    const open = "[АШ:" + ia + "]\n" + e.q.map((q, i) => q.o || q.fr ? null : `${i + 1}) ${oflag(i)}${(app.querySelector(`[data-t="${i}"]`) || {}).value || "—"}`).filter(Boolean).join("\n");
     PR = GZ.prog(ME.id);
     const n = st.n || GZ.used(PR, id) + 1;
     delete PR.A[id];

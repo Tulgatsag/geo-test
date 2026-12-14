@@ -1089,28 +1089,58 @@ window.gzTextOk = function(t, o) {
       };
     }, s42 = function() {
       step(3);
-      body.innerHTML = `<h3>4. Графикийг тайлбарла</h3><div class="ch">${svgChart(DS.v)}</div><p>Эхлэл: «Энэ график … -ийг харуулж байна. Хамгийн их нь … , хамгийн бага нь … . Ийм байгаа шалтгаан нь … учраас.»</p><textarea rows="4" maxlength="600" placeholder="Миний тайлбар…"></textarea><ul class="rub"><li data-r="n">Графикийн дор хаяж нэг тоог дурдсан</li><li data-r="c">Харьцуулсан (их, бага, өссөн, буурсан, дахин…)</li><li data-r="w">Шалтгаан тайлбарласан (учир, шалтгаан, тул, улмаас…)</li><li data-r="l">Дор хаяж 2 өгүүлбэр (60+ тэмдэгт)</li></ul><button class="lgo">Хадгалах</button> <span class="lres"></span>`;
-      const ta = $("textarea", body), R = { n: (t) => /\d/.test(t), c: (t) => /их|бага|өссөн|өсч|буурсан|буурч|дахин|хамгийн|нэмэгд|цөөр/i.test(t), w: (t) => /учир|шалтгаан|тул\b|улмаас|учраас|нөлөө/i.test(t), l: (t) => t.trim().length >= 60 && window.gzTextOk(t, { min: 10, need: 0 }).ok };
-      const chk = () => {
-        const t = ta.value;
-        let s = 0;
-        $$(".rub li", body).forEach((li) => {
-          const g = R[li.dataset.r](t);
-          li.classList.toggle("ok", g);
-          if (g) s += 25;
-        });
-        return s;
+      const L = DS.l, V = DS.v, u = DS.u || "", N = V.length;
+      const temporal = L.some((x) => /\d/.test(x));
+      const mx = Math.max(...V), mn = Math.min(...V), imx = V.indexOf(mx), imn = V.indexOf(mn);
+      const TR = ["Тасралтгүй өссөн", "Тасралтгүй буурсан", "Эхлээд өсөөд, дараа нь буурсан", "Эхлээд буураад, дараа нь өссөн", "Хэлбэлзэлтэй (тогтмол чиг алга)"];
+      const trend = () => {
+        const d = V.slice(1).map((v, i) => v - V[i]);
+        if (d.every((x) => x >= 0)) return 0;
+        if (d.every((x) => x <= 0)) return 1;
+        const pk = imx > 0 && imx < N - 1 && V.slice(0, imx).every((v, i) => i === 0 || v >= V[i - 1] - (mx - mn) * 0.1) && V.slice(imx).every((v, i, a) => i === 0 || v <= a[i - 1] + (mx - mn) * 0.1);
+        const vl = imn > 0 && imn < N - 1 && V.slice(0, imn).every((v, i) => i === 0 || v <= V[i - 1] + (mx - mn) * 0.1) && V.slice(imn).every((v, i, a) => i === 0 || v >= a[i - 1] - (mx - mn) * 0.1);
+        return pk && !vl ? 2 : vl && !pk ? 3 : 4;
       };
-      ta.oninput = chk;
+      const srt = V.map((v, i) => [v, i]).sort((x, y) => y[0] - x[0]), second = srt[1][0];
+      const sel = (c, o) => `<select class="${c}" style="font:inherit;padding:4px;border-radius:6px"><option value="">— сонго —</option>${o.map((x, j) => `<option value="${j}">${esc(x)}</option>`).join("")}</select>`;
+      const inp = (c) => `<input class="${c}" inputmode="decimal" autocomplete="off" style="font:inherit;width:110px;padding:4px;border-radius:6px;border:1px solid #c9d3da"> ${esc(u)}`;
+      body.innerHTML = `<h3>4. Графикийг дүрсэлж бич</h3><div class="ch">${svgChart(V)}</div>
+<p class="note">📐 <b>Дүрсэлж бич</b> — чиг хандлага, тоо баримт, онцгой утгыг нэрлэнэ. Жишээ: «2020 онд 76% байсан бол 2025 онд 81,9% болж, 5,9 нэгж хувиар нэмэгдсэн.»</p>
+<div class="dsf" style="display:grid;gap:8px;margin:8px 0">
+ <div data-r="a">1. Хамгийн их утга: ${sel("dmx", L)} — ${inp("vmx")}</div>
+ <div data-r="b">2. Хамгийн бага утга: ${sel("dmn", L)} — ${inp("vmn")}</div>
+ <div data-r="c">3. Хамгийн их ба хамгийн багын зөрүү: ${inp("vdf")}</div>
+ <div data-r="d">4. ${temporal ? "Ерөнхий чиг хандлага: " + sel("dtr", TR) : "Хоёрдугаарт их утгатай нь: " + sel("d2", L)}</div>
+</div><button class="lgo">Шалгах</button> <span class="lres"></span><p class="dsum note" hidden></p>`;
+      const G = (c) => ($("." + c, body) || {}).value || "", nv = (c) => num(G(c)), tl = (v) => Math.max(Math.abs(v) * 0.03, STEP, 10 ** -dec / 2);
+      let first = null;
       $(".lgo", body).onclick = () => {
-        const s = chk();
-        if (s < 75 || !R.l(ta.value)) {
-          const tr = window.gzTextOk(ta.value, { min: 10, need: 0 });
-          $(".lres", body).textContent = !tr.ok ? tr.msg : !R.l(ta.value) ? "Дор хаяж 2 өгүүлбэр (60+ тэмдэгт) бич." : "Жагсаалтын дор хаяж 3 нь ✓ болох ёстой.";
+        const R = {
+          a: G("dmx") !== "" && V[+G("dmx")] === mx && Math.abs(nv("vmx") - mx) <= tl(mx),
+          b: G("dmn") !== "" && V[+G("dmn")] === mn && Math.abs(nv("vmn") - mn) <= tl(mn),
+          c: Math.abs(nv("vdf") - (mx - mn)) <= tl(mx - mn) * 1.5,
+          d: temporal ? G("dtr") !== "" && +G("dtr") === trend() : G("d2") !== "" && V[+G("d2")] === second
+        };
+        let ok = 0;
+        $$(".dsf > div", body).forEach((d) => {
+          const g = R[d.dataset.r];
+          d.style.color = g ? "#1e7b3c" : "#b3261e";
+          d.style.fontWeight = g ? "" : "700";
+          if (g) ok++;
+        });
+        const sc = ok * 25;
+        if (first == null) first = sc;
+        if (ok < 3) {
+          $(".lres", body).textContent = `${ok}/4 зөв. Улаан мөрийг графикаас дахин уншаарай (тэнхлэгийн нэгжийг хар).`;
           return;
         }
-        fire("explain", { v: 25, sk: "explain", sc: s, txt: ta.value.trim(), msg: "тайлбар бичлээ" });
-        $(".lres", body).textContent = "✓ Лабораторийн бүх алхам дууслаа! 🎉";
+        const f = (v) => fmt(v, dec);
+        const txt = `«${DS.t}»: хамгийн их нь ${L[imx]} (${f(mx)} ${u}), хамгийн бага нь ${L[imn]} (${f(mn)} ${u}), зөрүү ${f(mx - mn)} ${u}. ` + (temporal ? "Чиг хандлага: " + TR[trend()].toLowerCase() + "." : `Хоёрдугаарт их нь ${L[srt[1][1]]}.`);
+        const sm = $(".dsum", body);
+        sm.hidden = false;
+        sm.textContent = "📝 Таны дүрслэл: " + txt;
+        fire("explain", { v: 25, sk: "explain", sc: first, txt, msg: "графикийг дүрсэллээ" });
+        $(".lres", body).textContent = ok === 4 ? "✓ Бүгд зөв! Лабораторийн бүх алхам дууслаа! 🎉" : "✓ 3/4 зөв — лаб дууслаа. Улаан мөрийг засаж дахин шалгаж болно.";
         st[3].className = "ok";
       };
     };
@@ -1142,7 +1172,7 @@ window.gzTextOk = function(t, o) {
   }
   const CN = $("#concl"), CD = D.concl;
   if (CN && CD) {
-    const crs = $(".crs", CN), rate = {}, tas = $$("textarea", CN), kw = CD.kw || [];
+    const crs = $(".crs", CN), rate = {};
     crs.innerHTML = "<b>Амжилтын шалгуураар өөрийгөө үнэл:</b>" + CD.crit.map((c, i) => `<div class="cr" data-i="${i}"><span>${esc(c)}</span><button data-v="1">😟 Хараахан</button><button data-v="2">🙂 Ихэнхийг</button><button data-v="3">😎 Бүрэн</button></div>`).join("");
     crs.onclick = (ev) => {
       const b = ev.target.closest("button");
@@ -1150,38 +1180,61 @@ window.gzTextOk = function(t, o) {
       const r = b.closest(".cr");
       rate[r.dataset.i] = +b.dataset.v;
       $$("button", r).forEach((x) => x.classList.toggle("on", x === b));
-      chk();
     };
-    $(".kws", CN).innerHTML = "Түлхүүр үгс (дор хаяж 2-ыг ашигла): " + kw.map((k) => `<span data-k="${esc(k)}">${esc(k)}</span>`).join("");
-    const stem = (k) => k.toLowerCase().split(/\s+/).map((w) => w.slice(0, Math.max(4, Math.ceil(w.length * 0.7))));
-    const used = (t) => kw.filter((k) => stem(k).every((s) => t.toLowerCase().includes(s)));
-    const RB = [["r", "Шалгуур бүрээр өөрийгөө үнэлсэн", () => Object.keys(rate).length === CD.crit.length], ["p", "Гурван өгүүлбэр бүгдийг утгатай, өөрийн үгээр бичсэн", () => tas.every((t) => window.gzTextOk(t.value, { min: 4, need: 0, tpl: t.placeholder }).ok)], ["k", "Дор хаяж 2 түлхүүр үг ашигласан", () => used(tas.map((t) => t.value).join(" ")).length >= 2], ["w", "«Учир нь» гэж шалтгаанаа тайлбарласан", () => /учир|шалтгаан|тул\b|учраас/i.test(tas.map((t) => t.value).join(" "))]];
+    // Бичих талбаруудын оронд — бүтэцтэй даалгавар (iGeo: Харгалзуул, Ялган тогтоо)
+    $$("label", CN).forEach((l) => { if (l.querySelector("textarea")) l.remove(); });
+    const how = $("details.how", CN);
+    if (how) how.innerHTML = '<summary>📋 Яаж хийх вэ?</summary><ol><li>Амжилтын шалгуур бүрээр өөрийгөө үнэл: 😟 хараахан / 🙂 ихэнхийг / 😎 бүрэн.</li><li><b>Харгалзуул:</b> ойлголт бүрийг тодорхойлолттой нь холбо.</li><li><b>Ялган тогтоо:</b> хичээлийн гол санааг зөв илэрхийлсэн өгүүлбэрүүдийг бүгдийг сонго.</li><li>«Дүгнэлтээ үүсгэх» дар — зөв болтол засаж болно.</li></ol>';
+    const ok = (t, d) => !/[?:]/.test(t) && !/^(Тооцоо|Хариу|Жишээ|Даалгавар|Асуулт|Мэдээ|Баримт|Кейс|Давтлага|Харьцуулалт|Зөвлөмж|Шалгуур|Үнэлгээ|Дүгнэлт)/.test(t) && !/^(Хариу|Тооцоо)/.test(d) && (d.match(/[А-Яа-яӨөҮүЁё]{3,}/g) || []).length >= 3 && t.length <= 40 && d.length <= 140 && !/Хэсэгчлэн|тайлбарласан|бичсэн/.test(d);
+    const KB = [];
+    (D.kb || []).forEach((k) => {
+      const t = k[0], d = String(k[1] || "").replace(new RegExp("^\\s*" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*[:：—–-]\\s*"), "").replace(/\.$/, "");
+      if (ok(t, d) && !KB.some((x) => x[0] === t)) KB.push([t, d]);
+    });
+    let sd = [...String(D.id || location.pathname)].reduce((a2, c) => a2 * 31 + c.charCodeAt(0) >>> 0, 7);
+    const rnd = () => (sd = sd * 1103515245 + 12345 >>> 0) / 4294967296, shf = (a2) => { for (let i = a2.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a2[i], a2[j]] = [a2[j], a2[i]]; } return a2; };
+    const P = shf(KB.slice()), M = P.slice(0, 3), C4 = (P.length >= 7 ? P.slice(3, 7) : P.slice(-4));
+    const perm = shf([0, 1, 2]), RR = perm.map((j) => M[j] && M[j][1]);
+    const ST4 = C4.length === 4 && C4[2][1] !== C4[3][1] ? shf([[C4[0][0] + " — " + C4[0][1], 1], [C4[1][0] + " — " + C4[1][1], 1], [C4[2][0] + " — " + C4[3][1], 0], [C4[3][0] + " — " + C4[2][1], 0]]) : [];
+    const box = document.createElement("div");
+    box.className = "cfr";
+    box.style.cssText = "margin:10px 0";
+    const sel = (c) => `<select class="${c}" style="font:inherit;max-width:100%;padding:4px;border-radius:6px"><option value="">— сонго —</option>${RR.map((x, j) => `<option value="${j}">${esc(x)}</option>`).join("")}</select>`;
+    box.innerHTML = (M.length === 3 ? `<div class="cm" style="margin:8px 0"><b>1. Харгалзуул:</b> ойлголт бүрийг тодорхойлолттой нь холбо.${M.map((m, r) => `<div style="margin:6px 0"><b>${esc(m[0])}</b> → ${sel("cms" + r)}</div>`).join("")}</div>` : "") +
+      (ST4.length ? `<div class="cs" style="margin:8px 0"><b>2. Ялган тогтоо:</b> хичээлийн гол санааг зөв илэрхийлсэн өгүүлбэрүүдийг БҮГДИЙГ сонго.${ST4.map((x, j) => `<label style="display:flex;gap:8px;align-items:flex-start;margin:4px 0"><input type="checkbox" value="${j}" style="width:20px;height:20px;margin-top:2px"><span>${esc(x[0])}</span></label>`).join("")}</div>` : "");
+    crs.after(box);
+    $(".kws", CN).innerHTML = "";
+    const RB = [["r", "Шалгуур бүрээр өөрийгөө үнэлсэн", () => Object.keys(rate).length === CD.crit.length]];
+    if (M.length === 3) RB.push(["m", "Ойлголт бүрийг зөв харгалзуулсан", () => M.every((m, r) => { const v = ($(".cms" + r, box) || {}).value; return v !== "" && perm[+v] === r; })]);
+    if (ST4.length) RB.push(["s", "Зөв өгүүлбэрүүдийг (зөвхөн тэдгээрийг) сонгосон", () => { const c = $$(".cs input:checked", box).map((x) => +x.value); return c.length === 2 && c.every((j) => ST4[j][1]); }]);
     $(".rub", CN).innerHTML = RB.map((r) => `<li data-r="${r[0]}">${r[1]}</li>`).join("");
     const chk = () => {
-      const t = tas.map((x) => x.value).join(" "), u = used(t);
-      $$(".kws span", CN).forEach((s5) => s5.classList.toggle("on", u.includes(s5.dataset.k)));
-      let s = 0;
+      let n = 0;
       RB.forEach((r) => {
         const g = r[2]();
         $(`.rub li[data-r="${r[0]}"]`, CN).classList.toggle("ok", g);
-        if (g) s += 25;
+        if (g) n++;
       });
-      return s;
+      return n;
     };
-    tas.forEach((t) => t.oninput = chk);
+    let first = null;
     $(".cgo", CN).onclick = () => {
-      const s = chk();
-      if (s < 100) {
-        const bt = tas.findIndex((t) => !window.gzTextOk(t.value, { min: 4, need: 0, tpl: t.placeholder }).ok);
-        $(".cout", CN).textContent = bt >= 0 ? `${bt + 1}-р өгүүлбэр: ${window.gzTextOk(tas[bt].value, { min: 4, need: 0, tpl: tas[bt].placeholder }).msg}` : "Жагсаалтын бүгд ✓ болох хүртэл гүйцээгээрэй.";
+      const n = chk(), part = (M.length === 3 ? M.filter((m, r) => { const v = ($(".cms" + r, box) || {}).value; return v !== "" && perm[+v] === r; }).length / 3 : 1) * 0.6 + (ST4.length ? (RB.find((r) => r[0] === "s")[2]() ? 1 : 0) : 1) * 0.4;
+      if (Object.keys(rate).length === CD.crit.length && first == null) first = Math.round(part * 100);
+      if (n < RB.length) {
+        const miss = RB.find((r) => !r[2]());
+        $(".cout", CN).textContent = miss[0] === "r" ? "Эхлээд шалгуур бүрээр өөрийгөө үнэлнэ үү." : miss[0] === "m" ? "Харгалзуулалтад алдаа байна — ойлголтуудаа дахин хар." : "Ялган тогтоох хэсэгт алдаа байна — зөвхөн зөв 2 өгүүлбэрийг сонго.";
         return;
       }
-      const av = Object.values(rate).reduce((a, b) => a + b, 0) / CD.crit.length, c = $(".card2", CN);
-      c.innerHTML = `<h3>📝 Миний дүгнэлтийн карт</h3><p><b>${esc(CD.topic)}</b></p>${tas.map((t) => `<p>• ${esc(t.value.trim())}</p>`).join("")}<p>Өөрийн үнэлгээ: ${"⭐".repeat(Math.round(av))} (${fmt(av, 1)}/3)</p>`;
+      const av = Object.values(rate).reduce((a2, b2) => a2 + b2, 0) / CD.crit.length, c = $(".card2", CN);
+      const pairs = M.map((m) => `${m[0]} — ${m[1]}`), keyS = ST4.filter((x) => x[1]).map((x) => x[0]);
+      c.innerHTML = `<h3>📝 Миний дүгнэлтийн карт</h3><p><b>${esc(CD.topic)}</b></p>${[...new Set(pairs.concat(keyS))].map((t) => `<p>• ${esc(t)}</p>`).join("")}<p>Өөрийн үнэлгээ: ${"⭐".repeat(Math.round(av))} (${fmt(av, 1)}/3) · Эхний оролдлого: ${first == null ? 100 : first}%</p>`;
       c.hidden = false;
-      fire("concl", { v: 30, sk: "concl", sc: Math.round(50 + av / 3 * 50), txt: tas.map((t) => t.value.trim()).join(" / ") + ` [өөрийн үнэлгээ ${fmt(av, 1)}/3]`, msg: "дүгнэлтээ хийлээ" });
+      fire("concl", { v: 30, sk: "concl", sc: first == null ? 100 : first, txt: `Харгалзуулалт/ялган тогтоолт эхний оролдлогоор ${first == null ? 100 : first}% [өөрийн үнэлгээ ${fmt(av, 1)}/3]`, msg: "дүгнэлтээ хийлээ" });
       $(".cout", CN).textContent = "✓ Дүгнэлт хадгалагдлаа!";
     };
+    box.addEventListener("change", chk);
+    crs.addEventListener("click", () => setTimeout(chk, 0));
     chk();
   }
   const ST = $("#start");
