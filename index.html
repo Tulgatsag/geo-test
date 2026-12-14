@@ -176,7 +176,7 @@ function run(){
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',run); else run();
 })();</script>
 <div id="ov" role="dialog" aria-modal="true" aria-labelledby="ovt"><div class="box"><h3 id="ovt"></h3><div id="ovq"></div><p>Утасныхаа камераар уншуулна уу.</p><p id="ovu"></p><button id="ovx">Хаах</button></div></div>
-<script>document.write('<script src="sync.js?h='+Math.floor(Date.now()/3e5)+'"><\/script>')</script><!--src="sync.js"--><script src="p.js?v=e2eb3a5a"></script><script src="config.js"></script><script src="gzfb.js"></script><script src="login.js"></script><script>/*gzc*/document.addEventListener("click", (e) => {
+<script>document.write('<script src="sync.js?h='+Math.floor(Date.now()/3e5)+'"><\/script>')</script><!--src="sync.js"--><script src="p.js?v=916266c3"></script><script src="config.js"></script><script src="gzfb.js"></script><script src="login.js"></script><script>/*gzc*/document.addEventListener("click", (e) => {
   const b = e.target.closest("#sctab button");
   if (!b) return;
   b.parentNode.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
@@ -346,32 +346,47 @@ const CIMG = { "w_khongoryn_els": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     });
   }, loginView2 = function() {
     $("who").innerHTML = "";
-    let K = 0, CM = !!PRE;
+    let K = 0, CM = !!PRE, EMM = !PRE;
     $("main").innerHTML = `<form class="login" id="lf"><h2>Нэвтрэх</h2><p class="sub" id="lsub"></p>
- <label for="cl">Анги</label><select id="cl">${GZ.CLS.map((c) => `<option>${esc(c)}</option>`).join("")}</select>
+ <div id="me"><label for="em">Сургуулийн имэйл</label><input id="em" type="email" inputmode="email" placeholder="жишээ: bat123@medle.mn" autocomplete="username" autocapitalize="none" spellcheck="false">
+ <label>Төрсөн огноо</label><div style="display:flex;gap:6px"><select id="ey" aria-label="Он"><option value="">Он</option>${Array.from({length:14},(_,i)=>2016-i).map(y=>`<option>${y}</option>`).join("")}</select><select id="emo" aria-label="Сар"><option value="">Сар</option>${Array.from({length:12},(_,i)=>`<option value="${String(i+1).padStart(2,"0")}">${i+1}-р сар</option>`).join("")}</select><select id="ed" aria-label="Өдөр"><option value="">Өдөр</option>${Array.from({length:31},(_,i)=>`<option value="${String(i+1).padStart(2,"0")}">${i+1}</option>`).join("")}</select></div></div>
+ <div id="mcl"><label for="cl">Анги</label><select id="cl">${GZ.CLS.map((c) => `<option>${esc(c)}</option>`).join("")}</select></div>
  <div id="mb"><label for="bd">Регистрийн дугаар</label><input id="bd" type="text" maxlength="12" placeholder="Жишээ: УК12030512" autocomplete="off" autocapitalize="characters" spellcheck="false"><div id="pww" hidden><label for="pw">Нууц үг</label><input id="pw" type="password" autocomplete="current-password"></div></div>
  <div id="mc" hidden><label for="no">Журналын дугаар</label><input id="no" type="text" inputmode="numeric" pattern="[0-9]*">
  <label for="cd">Код</label><input id="cd" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8"></div>
  <label class="keep"><input type="checkbox" id="kp"> Нэвтрэлтийг санах (дахин код асуухгүй)</label><p class="sub" style="margin:4px 0 0;font-size:14px">Сургуулийн нийтийн компьютер дээр чагтыг аваарай, эсвэл дуусаад «Гарах» дарна уу.</p>
  <p class="sub" style="margin:8px 0 0;font-size:15px;background:#eef6fb;border-radius:10px;padding:8px 10px">📷 <b>QR картаа</b> утасныхаа камераар уншуулбал шууд нэвтэрнэ — регистр, нууц үг шаардахгүй. Картаа гээсэн бол багшаасаа шинээр авна.</p>
  <button class="btn" id="lb">Нэвтрэх</button><p class="err" id="er" role="alert"></p>
- <p style="text-align:center;margin:10px 0 0"><a href="#" id="sw" style="font-size:14px"></a></p><p style="text-align:center;margin:14px 0 0;border-top:1px dashed #ccd;padding-top:12px"><a href="#" id="tlog" style="font-size:15px">👩‍🏫 Багш энд нэвтэрнэ</a></p></form>${MOB ? `<p style="text-align:center;margin-top:16px">${appBtn("appbtn")}</p>` : ""}`;
+ <p style="text-align:center;margin:10px 0 0;display:flex;gap:16px;justify-content:center;flex-wrap:wrap"><a href="#" id="swe" style="font-size:14px"></a><a href="#" id="sw" style="font-size:14px"></a></p><p style="text-align:center;margin:14px 0 0;border-top:1px dashed #ccd;padding-top:12px"><a href="#" id="tlog" style="font-size:15px">👩‍🏫 Багш энд нэвтэрнэ</a></p></form>${MOB ? `<p style="text-align:center;margin-top:16px">${appBtn("appbtn")}</p>` : ""}`;
     const mode = () => {
-      $("mb").hidden = CM;
+      if (CM) EMM = false;
+      $("me").hidden = !EMM;
+      $("mcl").hidden = EMM;
+      $("em").required = EMM;
+      $("swe").textContent = EMM ? "Регистрээр нэвтрэх" : "📧 Имэйлээр нэвтрэх";
+      $("mb").hidden = CM || EMM;
       $("mc").hidden = !CM;
-      $("bd").required = !CM;
+      $("bd").required = !CM && !EMM;
       if (CM) $("pww").hidden = true;
       $("no").required = CM;
       $("cd").required = CM;
-      $("lsub").textContent = CM ? "Багшаас авсан кодоор нэвтрэх." : "Ангиа сонгоод регистрийн дугаараа бичнэ (2 кирилл үсэг + 8 тоо). Регистрээ бусдад бүү хэл.";
+      $("lsub").textContent = EMM ? "Сургуулийн medle.mn имэйл, төрсөн огноогоо оруулна. Код цээжлэх шаардлагагүй." : CM ? "Багшаас авсан кодоор нэвтрэх." : "Ангиа сонгоод регистрийн дугаараа бичнэ (2 кирилл үсэг + 8 тоо). Регистрээ бусдад бүү хэл.";
       $("sw").textContent = CM ? "← Регистрээр нэвтрэх" : "Кодоор нэвтрэх";
       $("er").textContent = "";
     };
     $("sw").onclick = (e) => {
       e.preventDefault();
       CM = !CM;
+      if (!CM) EMM = false;
       mode();
     };
+    $("swe").onclick = (e) => {
+      e.preventDefault();
+      EMM = !EMM;
+      CM = false;
+      mode();
+    };
+    try { const le = localStorage.getItem("gz-last-em"); if (le) $("em").value = le; } catch (e) {}
     mode();
     $("tlog").onclick = (e) => {
       e.preventDefault();
@@ -398,7 +413,7 @@ const CIMG = { "w_khongoryn_els": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       $("er").textContent = "";
       b.textContent = "Шалгаж байна…";
       try {
-        const r = CM ? yield GZ.login($("cl").value, $("no").value, $("cd").value, $("kp").checked) : yield GZ.loginBD($("cl").value, $("bd").value, $("pww").hidden ? "" : $("pw").value, $("kp").checked);
+        const r = EMM ? yield GZ.emLogin($("em").value, $("ey").value + $("emo").value + $("ed").value, $("kp").checked) : CM ? yield GZ.login($("cl").value, $("no").value, $("cd").value, $("kp").checked) : yield GZ.loginBD($("cl").value, $("bd").value, $("pww").hidden ? "" : $("pw").value, $("kp").checked);
         if (r.needPw) {
           $("pww").hidden = false;
           $("pw").focus();
@@ -792,6 +807,10 @@ const CIMG = { "w_khongoryn_els": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       P = null;
       loginView2();
     };
+    if (!LES[g] || !LES[g].length) {
+      $("main").innerHTML = `<section><h2>Сайн уу${ME.name ? ", " + esc(ME.name) : ""}!</h2><p class="sub">${esc(ME.cls)} анги. Танай ангид сайтын хичээл одоогоор байхгүй.</p><div class="cmp"><a href="olymp.html"><b>🏅 Олимпиадын бэлтгэл</b>Багшид хүсэлт илгээж нэгдэнэ · iGeo хэлбэрийн даалгавар, загвар сорил</a><a href="atlas.html"><b>🎮 Атлас тоглоом</b>Улс, далбаа, нийслэл, гол, нуур</a></div></section>`;
+      return;
+    }
     const row = (l) => LES[g].find((r) => lid(g, r[0]) === l);
     const cur = GZ.nextL(P, g), fut = GZ.nextFuture(g), bh = GZ.behind(P, g), wr = cur ? row(cur) : fut ? row(fut) : null, next = !cur;
     const card = (r) => {
@@ -1077,5 +1096,5 @@ const CIMG = { "w_khongoryn_els": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
 }
 </script></body></html>
 
-<script src="names.js?v=75977ce2"></script><script src="livest.js?v=43886b90"></script>
+<script src="em.js?v=229dca62"></script><script src="names.js?v=279afd07"></script><script src="livest.js?v=43886b90"></script>
 </body></html>

@@ -59,7 +59,7 @@
       try { localStorage.setItem("gz-nmok-" + s.id, "1"); } catch (e) {}
       if (wrong && window.GZFB && GZFB.send) GZFB.send({ id: s.id, name: n, type: "Нэр засвар", item: "Журналын дугаар таарахгүй", res: s.cls + " №" + s.no + " → жагсаалтад №" + (list.indexOf(n) + 1), code: "", open: "Сайтад №" + s.no + " (" + (mine || "—") + ") гэж бүртгэлтэй, сурагч өөрийгөө «" + n + "» гэж сонгосон." }).catch(function () {});
       d.remove();
-      var h = document.querySelector("#who,.who"); if (h && n) try { h.textContent = h.textContent; } catch (e) {}
+      try { document.dispatchEvent(new Event("gz-name")); } catch (e) {}
     };
     d.addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b) return;
@@ -82,6 +82,32 @@
   };
   setTimeout(student, 2500);
 
+  /* ---------- Дээд хэсэгт сурагчийн нэр (шалгалт шиг тод) ---------- */
+  var bar = function () {
+    if (typeof GZ === "undefined" || !GZ.cur || /teacher\.html|qr\.html/.test(location.pathname)) return;
+    GZ.cur().then(function (s) {
+      if (!s || !s.id) return;
+      var b = document.getElementById("gzme");
+      if (!b) {
+        b = document.createElement("div"); b.id = "gzme";
+        b.style.cssText = "display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;background:#0e2a47;color:#fff;font:700 18px/1.3 system-ui,sans-serif;padding:9px 14px;position:relative;z-index:150";
+        document.body.insertBefore(b, document.body.firstChild);
+      }
+      var up = "../".repeat(Math.max(0, location.pathname.split("/").length - (location.pathname.indexOf("/l/") >= 0 ? 3 : 2)));
+      var draw = function (n) {
+        var t = /^T/.test(s.id) ? "👩‍🏫 Багш (туршилт)" : /^G/.test(s.id) ? "👤 Зочин" : "👤 " + esc(n || "Нэрээ баталгаажуулаагүй");
+        b.innerHTML = '<span style="font-size:20px">' + t + '</span><span style="background:#ffd84a;color:#17324a;border-radius:999px;padding:2px 12px;font-size:16px">' + esc(s.cls || "") + (s.no ? " · №" + esc(s.no) : "") + '</span><a href="#" id="gzmex" style="color:#9fd3ff;font:400 14px system-ui,sans-serif">Би биш → гарах</a>';
+        document.getElementById("gzmex").onclick = function (e) { e.preventDefault(); if (window.__gzStay) return; if (!confirm("Гараад өөрийн бүртгэлээр дахин нэвтрэх үү?")) return; try { GZ.logout(); } catch (x) {} try { window.GZFB && GZFB.logout && GZFB.logout(); } catch (x) {} location.href = (location.pathname.indexOf("/l/") >= 0 ? "../" : "") + "index.html"; };
+        try { if (n && !/^[GT]/.test(s.id) && document.title.indexOf(n) < 0) document.title = n + " · " + document.title; } catch (x) {}
+      };
+      draw(s.name);
+      if (!s.name && !/^[GT]/.test(s.id)) nameOf(s.id).then(function (n) { if (n) draw(n); });
+    });
+  };
+  setTimeout(bar, 300);
+  var barN = 0, barT = setInterval(function () { if (document.getElementById("gzme") || barN++ > 150) { if (document.getElementById("gzme")) clearInterval(barT); return; } bar(); }, 2000);
+  document.addEventListener("gz-name", function () { setTimeout(bar, 50); });
+
   /* ---------- Багш: нэрс оруулах, олимпиадын хүсэлт ---------- */
   var teacher = function () {
     if (!/teacher\.html/.test(location.pathname)) return;
@@ -93,7 +119,11 @@
       '<div id="olr"></div><details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">✓ Зөвшөөрөгдсөн сурагчид <span id="oln"></span></summary><div id="olk" style="margin-top:6px"></div></details>' +
       '<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">👥 Сурагчдын нэрс (eClass) <span id="nmst" style="font-weight:400;color:#5b7180"></span></summary>' +
       '<p style="font-size:14px;color:#5b7180;margin:6px 0">Claude-ийн илгээсэн <b>names.json</b> файлыг сонгоод «Оруулах» дарна. Нэрс нийтийн сайтад биш, Firebase-д хадгалагдана. Сурагч нүүр хуудсандаа «Та … мөн үү?» гэж нэрээ нэг удаа баталгаажуулна.</p>' +
-      '<input type="file" id="nmf" accept=".json,application/json"> <button id="nmgo" class="olx">📥 Оруулах</button> <button id="olall" class="olx">⭐ Сонгон бүлгийнхнийг бүгдийг зөвшөөрөх</button><p id="nmmsg" style="font-weight:700;margin:6px 0 0"></p></details>';
+      '<input type="file" id="nmf" accept=".json,application/json"> <button id="nmgo" class="olx">📥 Оруулах</button> <button id="olall" class="olx">⭐ Сонгон бүлгийнхнийг бүгдийг зөвшөөрөх</button><p id="nmmsg" style="font-weight:700;margin:6px 0 0"></p></details>' +
+      '<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">📧 Имэйлээр нэвтрэлт бэлтгэх (eClass)</summary>' +
+      '<ol style="font-size:14px;margin:6px 0;padding-left:20px"><li>eClass → <b>Сурагчдын жагсаалт</b> → Анги: 7-р анги, Бүлэг: <b>Бүх бүлэг</b> → <b>Шүүх</b>.</li><li>Хүснэгтийг бүхэлд нь сонгож (<b>Ctrl+A</b>) хуулаад (<b>Ctrl+C</b>) доорх талбарт буулгана (<b>Ctrl+V</b>).</li><li>8, 9, 10, 11, 12-р ангид мөн давтаж, нэг талбарт дараалуулан буулгана.</li><li>«⚙️ Тооцоолох» → «💾 Файл татах» дараад тэр файлыг Claude-д илгээнэ.</li></ol>' +
+      '<p style="font-size:13px;color:#2e7d32;margin:4px 0">🔒 Регистр, имэйл таны компьютерээс гарахгүй. Файлд зөвхөн буцааж задлах боломжгүй шифр орно. Сурагчдын нэрс Firebase-д шууд хадгалагдана.</p>' +
+      '<textarea id="emt" rows="6" style="width:100%;font:13px monospace" placeholder="eClass-ийн сурагчдын жагсаалтыг энд буулгана…"></textarea><div style="margin-top:6px"><button id="emgo" class="olx ok">⚙️ Тооцоолох</button> <button id="emdl" class="olx" disabled>💾 Файл татах</button></div><div id="emmsg" style="font-size:14px;margin-top:6px"></div></details>';
     var st = document.createElement("style");
     st.textContent = "#gzol .olx{font:inherit;font-weight:700;border:1px solid #c9d3da;border-radius:999px;padding:6px 12px;cursor:pointer;background:#eef3f6}#gzol .ok{background:#1b7a8c;color:#fff;border-color:#1b7a8c}#gzol .rq{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid #e3ebf0;border-radius:12px;padding:8px 10px;margin:6px 0}";
     document.head.appendChild(st);
@@ -119,6 +149,8 @@
       else if (b.dataset.d) { OL.no[b.dataset.d] = Date.now(); save(); }
       else if (b.dataset.r) { if (confirm(b.dataset.r + " сурагчийн зөвшөөрлийг цуцлах уу?")) { delete OL.ok[b.dataset.r]; OL.no[b.dataset.r] = Date.now(); save(); } }
       else if (b.id === "olall") { var k = Object.keys(GRP); if (!k.length) { $("nmmsg").textContent = "Эхлээд names.json-оо оруулна уу."; return; } if (!confirm(k.length + " сонгон бүлгийн сурагчийг зөвшөөрөх үү?")) return; k.forEach(function (sid) { OL.ok[sid] = OL.ok[sid] || Date.now(); delete OL.no[sid]; }); save(); }
+      else if (b.id === "emgo") { emRun(); }
+      else if (b.id === "emdl") { emSave(); }
       else if (b.id === "nmgo") {
         var f = $("nmf").files[0]; if (!f) { $("nmmsg").textContent = "Файлаа сонгоно уу."; return; }
         f.text().then(function (t) {
@@ -131,6 +163,55 @@
         }).catch(function (e2) { $("nmmsg").textContent = "⚠️ " + (e2.message || e2); });
       }
     });
+    var EMR = null;
+    var emRun = function () {
+      var t = $("emt").value || "", out = $("emmsg");
+      var re = /(\d{1,2})-р анги\s+(\d{1,2}[а-яөүё])\s+([А-ЯӨҮЁ]{2}\s?\d{8})\s+(?:([A-Za-z0-9._%+-]+@medle\.mn))?/gi, rows = [], m;
+      var nmre = /([А-ЯӨҮЁ][А-ЯӨҮЁа-яөүё-]+)[ \t]+([А-ЯӨҮЁ][А-ЯӨҮЁа-яөүё-]+)[ \t]+Овог:/g;
+      while ((m = re.exec(t))) {
+        var back = t.slice(Math.max(0, m.index - 900), m.index), nm = null, k;
+        nmre.lastIndex = 0; while ((k = nmre.exec(back))) nm = k;
+        rows.push({ cls: m[2].toLowerCase(), reg: m[3].replace(/\s/g, ""), em: (m[4] || "").toLowerCase(), name: nm ? nm[2][0] + "." + nm[1] : "" });
+      }
+      if (!rows.length) { out.innerHTML = "⚠️ Мөр олдсонгүй. eClass-ийн «Сурагчдын жагсаалт» хүснэгтийг бүхэлд нь хуулж буулгана уу."; return; }
+      $("emgo").disabled = true; out.textContent = "⏳ " + rows.length + " сурагч тооцоолж байна… (1–3 минут)";
+      var R = { em: {}, add: {}, ab: {}, nm: {}, stat: {}, noem: 0, bad: 0 }, next = {}, i = 0;
+      var ymdOf = function (reg) { var d = reg.slice(2), y = +d.slice(0, 2), mo = +d.slice(2, 4), dd = d.slice(4, 6); var cen = mo > 20 ? 2000 : 1900; if (mo > 20) mo -= 20; return String(cen + y) + String(mo).padStart(2, "0") + dd; };
+      var step = function () {
+        if (i >= rows.length) return finish();
+        var r = rows[i++], st = R.stat[r.cls] = R.stat[r.cls] || { ok: 0, add: 0, noem: 0 };
+        GZ.regInfo(r.cls, r.reg).then(function (inf) {
+          if (inf.err) { R.bad++; return; }
+          var no = inf.no;
+          if (no == null) {
+            if (next[r.cls] == null) { var mx = 0; for (var q = 1; q < 80; q++) if ((window.GZ && GZ.clsN && GZ.clsN(r.cls) >= q)) mx = q; next[r.cls] = mx; }
+            no = ++next[r.cls]; R.add[r.cls] = R.add[r.cls] || {}; R.add[r.cls][inf.lk] = no; R.ab[r.cls + "-" + no] = inf.hb; st.add++;
+          } else st.ok++;
+          var sid = r.cls + "-" + no;
+          if (r.name) R.nm[sid] = r.name;
+          if (!r.em) { R.noem++; st.noem++; return; }
+          return GZ.emSeal(r.em, ymdOf(r.reg), inf.tok).then(function (x) { R.em[x[0]] = [sid, x[1], x[2]]; });
+        }).catch(function () { R.bad++; }).then(function () { if (i % 10 === 0) out.textContent = "⏳ " + i + "/" + rows.length + "…"; setTimeout(step, 0); });
+      };
+      var finish = function () {
+        EMR = R;
+        var by = {}; Object.keys(R.nm).forEach(function (sid) { var c = sid.replace(/-\d+$/, ""), n = +sid.split("-").pop(); (by[c] = by[c] || [])[n - 1] = R.nm[sid]; });
+        var ks = Object.keys(by);
+        ks.reduce(function (p, c) { return p.then(function () { return names(c).then(function (old) { var a = []; var L = Math.max(old.length, by[c].length); for (var j = 0; j < L; j++) a[j] = by[c][j] || old[j] || ""; delete NC[c]; return put("names_" + c, { n: a, t: Date.now() }); }); }); }, Promise.resolve())
+          .then(function () { return Object.keys(R.ab).length && GZFB.seedRoster ? GZFB.seedRoster(Object.keys(R.ab).reduce(function (o, sid) { o[sid] = { h: "-", cls: sid.replace(/-\d+$/, ""), hb: R.ab[sid] }; return o; }, {})) : 0; })
+          .catch(function (e) { out.insertAdjacentHTML("beforeend", "<br>⚠️ Нэр/жагсаалт хадгалахад: " + esc(e.message || e)); })
+          .then(function () {
+            out.innerHTML = "✓ <b>" + Object.keys(R.em).length + "</b> сурагчийн имэйл нэвтрэлт бэлэн. " + (R.noem ? R.noem + " сурагч имэйлгүй. " : "") + (R.bad ? R.bad + " мөр алдаатай. " : "") + "<br>" + Object.keys(R.stat).sort(function (a, b2) { return parseInt(a) - parseInt(b2) || a.localeCompare(b2); }).map(function (c) { var x = R.stat[c]; return c + ": " + x.ok + (x.add ? " + шинэ " + x.add : "") + (x.noem ? " (имэйлгүй " + x.noem + ")" : ""); }).join(" · ") + "<br>Нэрс Firebase-д хадгалагдлаа. Одоо «💾 Файл татах» дарж, файлаа Claude-д илгээнэ үү.";
+            $("emdl").disabled = false; $("emgo").disabled = false;
+          });
+      };
+      step();
+    };
+    var emSave = function () {
+      if (!EMR) return;
+      var blob = new Blob([JSON.stringify({ v: 1, em: EMR.em, add: EMR.add, ab: EMR.ab, t: Date.now() })], { type: "application/json" });
+      var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "gz_email_login.json"; document.body.appendChild(a); a.click(); a.remove();
+    };
     var init = function () {
       var anchor = document.getElementById("gzlive"), host = document.querySelector("main") || document.body;
       if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(box, anchor.nextSibling); else host.insertBefore(box, host.firstChild);

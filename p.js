@@ -190,6 +190,51 @@ const GZ = (() => {
       return saveS({ id, cls, g: cls.replace(/\D/g, ""), no: +no, name: "", k: "b", tok: th, np: 0, qr: 1 }, true);
     });
   }
+  /* Имэйл + төрсөн огноогоор нэвтрэх (em.js: window.GZEM = { лук: [sid, iv, ct] }) */
+  function emNorm(e) { return String(e || "").trim().toLowerCase().replace(/\s+/g, ""); }
+  function emLogin(email, ymd, keep) {
+    return __async(this, null, function* () {
+      const m = emNorm(email);
+      if (!/^[a-z0-9._%+-]+@medle\.mn$/.test(m)) return { err: "Сургуулийн имэйлээ бүтнээр нь бичнэ үү. Жишээ: bat123@medle.mn" };
+      if (!/^\d{8}$/.test(ymd || "")) return { err: "Төрсөн огноогоо (он, сар, өдөр) сонгоно уу." };
+      if (!window.crypto || !crypto.subtle) return { err: "Энэ хөтөч нэвтрэхийг дэмжихгүй байна. Chrome эсвэл Safari ашиглана уу." };
+      const E = window.GZEM || {};
+      if (!Object.keys(E).length) return { err: "Имэйлээр нэвтрэх боломж хараахан нээгдээгүй байна. QR карт эсвэл регистрээр нэвтэрнэ үү." };
+      const bits = yield derive(m + "|" + ymd, "gzem|v1"), lk = (yield sha(bits.slice(0, 32))).slice(0, 20), e = E[lk];
+      if (!e) return { err: "Имэйл эсвэл төрсөн огноо таарсангүй. Шалгаад дахин оролдоно уу." };
+      let tok;
+      try {
+        const key = yield crypto.subtle.importKey("raw", bits.slice(32), "AES-GCM", false, ["decrypt"]);
+        tok = new Uint8Array(yield crypto.subtle.decrypt({ name: "AES-GCM", iv: b64d(e[1]) }, key, b64d(e[2])));
+      } catch (x) { return { err: "Имэйл эсвэл төрсөн огноо таарсангүй." }; }
+      const id = e[0], cls = id.replace(/-\d+$/, ""), no = +id.split("-").pop();
+      if (!AUTHB[id] || (yield sha(tok)).slice(0, 16) !== AUTHB[id]) return { err: "Алдаа. Багшдаа хэлнэ үү." };
+      try { window.GZFB && GZFB.on && GZFB.student(id, tok).catch((x) => console.warn("gzfb", x)); } catch (x) {}
+      ls.del("gz-pw-" + id);
+      try { localStorage.setItem("gz-last-cls", cls); localStorage.setItem("gz-last-em", m); } catch (x) {}
+      return saveS({ id, cls, g: cls.replace(/\D/g, ""), no, name: "", k: "b", tok: hex(tok), np: 0, em: 1 }, keep);
+    });
+  }
+  /* Багшийн хэрэгсэлд: регистрээс sid, түлхүүр (регистр хөтчөөс гарахгүй) */
+  function regInfo(cls, rd) {
+    return __async(this, null, function* () {
+      const m = String(rd).toUpperCase().replace(/\s|-/g, "");
+      if (!/^[А-ЯӨҮЁ]{2}\d{8}$/.test(m)) return { err: "bad" };
+      const bits = yield derive(m, "gzrd|" + cls), lk = (yield sha(bits.slice(0, 32))).slice(0, 12), tok = bits.slice(32);
+      const B = BD[cls] || {}, no = B[lk], hb = (yield sha(tok)).slice(0, 16);
+      return { lk, no: no == null ? null : +no, tok, hb, ok: no != null && AUTHB[cls + "-" + no] === hb };
+    });
+  }
+  function emSeal(email, ymd, tok) {
+    return __async(this, null, function* () {
+      const bits = yield derive(emNorm(email) + "|" + ymd, "gzem|v1"), lk = (yield sha(bits.slice(0, 32))).slice(0, 20);
+      const key = yield crypto.subtle.importKey("raw", bits.slice(32), "AES-GCM", false, ["encrypt"]);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ct = new Uint8Array(yield crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, tok));
+      const b64 = (u) => btoa(String.fromCharCode.apply(null, u));
+      return [lk, b64(iv), b64(ct)];
+    });
+  }
   const IDLE = 60 * 60 * 1e3;
   function cur() {
     return __async(this, null, function* () {
@@ -664,7 +709,7 @@ const GZ = (() => {
     if (k.startsWith("av_")) s.av = k;
     return "ok";
   };
-  return { qrTok, qrLogin, gst, gme, guestOn, guestOff, dayCodes, exDay, clsN: (c) => Object.keys(BD[c] || {}).length, tch, tme, setName, track, axp, teacherAny, CAB, XPK, LCAP, SHOP, shopOf, owns, coins, buy, SKILLS, skills, XPV, XPCAP, LEVELS, lxp, xpTotal, level, streak, stats, badges, dstr, today, syncTime, kind, limit, used, left, dayCode, checkDay, seq, avail, nextL, nextFuture, behind, soon, opensAt, isOpen, openStr, sendUrl, lcode, hasForm: () => !!(FORM && FORM.base), CLS, LES, REQ, login, loginBD, setPw, cur, logout, prog, save, done, pct, exam, teacher, title, next: { get: () => ss.get("gz-next"), set: (v) => ss.set("gz-next", v), del: () => ss.del("gz-next") } };
+  return { emLogin, regInfo, emSeal, qrTok, qrLogin, gst, gme, guestOn, guestOff, dayCodes, exDay, clsN: (c) => Object.keys(BD[c] || {}).length, tch, tme, setName, track, axp, teacherAny, CAB, XPK, LCAP, SHOP, shopOf, owns, coins, buy, SKILLS, skills, XPV, XPCAP, LEVELS, lxp, xpTotal, level, streak, stats, badges, dstr, today, syncTime, kind, limit, used, left, dayCode, checkDay, seq, avail, nextL, nextFuture, behind, soon, opensAt, isOpen, openStr, sendUrl, lcode, hasForm: () => !!(FORM && FORM.base), CLS, LES, REQ, login, loginBD, setPw, cur, logout, prog, save, done, pct, exam, teacher, title, next: { get: () => ss.get("gz-next"), set: (v) => ss.set("gz-next", v), del: () => ss.del("gz-next") } };
 })();
 
 (function() {
