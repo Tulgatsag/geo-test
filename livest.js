@@ -24,9 +24,9 @@
           document.body.insertBefore(b, document.body.firstChild);
           clearTimeout(window.__gzBack);
           if (d.mode !== "free") {
-            b.textContent = "👩‍🏫 Багш «" + t + "» хичээлийг удирдаж байна — 3 секундийн дараа автоматаар нэгдэнэ →";
+            b.textContent = "👩‍🏫 Багш «" + t + "» хичээлийг удирдаж байна — нээж байна…";
             try { sessionStorage.setItem("gz-live-ok-" + d.lid, "1"); } catch (e) {}
-            window.__gzBack = setTimeout(function () { location.replace("l/" + d.lid + ".html"); }, 3000);
+            window.__gzBack = setTimeout(function () { location.replace("l/" + d.lid + ".html"); }, 1000);
           }
         });
       };

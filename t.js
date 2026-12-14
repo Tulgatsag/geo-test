@@ -1500,9 +1500,9 @@ body{padding-bottom:110px}
       if (a) a.onclick = () => { try { sessionStorage.setItem("gz-live-ok-" + d.lid, "1"); } catch (_) {} };
       if (d.mode !== "free") {
         const b = document.getElementById("gzlvb");
-        if (b) b.insertAdjacentHTML("beforeend", ' <span id="gzlvcd">· 3 секундийн дараа автоматаар шилжинэ</span>');
+        if (b) b.insertAdjacentHTML("beforeend", ' <span id="gzlvcd">· нээж байна…</span>');
         try { sessionStorage.setItem("gz-live-ok-" + d.lid, "1"); } catch (_) {}
-        window.__gzBack = setTimeout(() => location.replace("../l/" + d.lid + ".html"), 3000);
+        window.__gzBack = setTimeout(() => location.replace("../l/" + d.lid + ".html"), 1000);
       }
       return;
     }
