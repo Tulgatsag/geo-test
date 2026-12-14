@@ -1524,15 +1524,17 @@ body{padding-bottom:110px}
     }
     if (d.lid !== lid) {
       let t2 = d.lid;
-      try { t2 = "№" + d.lid.split("_")[1] + " · " + GZ.title(d.lid); } catch (_) {}
-      ban(`👩‍🏫 Багш одоо «${esc2(t2)}» хичээлийг удирдаж байна → <a id="gzlvgo" href="../l/${esc2(d.lid)}.html" style="color:#ffd84a">Нэгдэх</a>`, "#1b7a8c");
+      const oly = /^o_/.test(d.lid), lurl = oly ? "../olymp.html#" + d.lid + (d.sec ? "/" + d.sec : "") : "../l/" + d.lid + ".html";
+      if (oly) t2 = "🏅 Олимпиадын бэлтгэл";
+      else try { t2 = "№" + d.lid.split("_")[1] + " · " + GZ.title(d.lid); } catch (_) {}
+      ban(`👩‍🏫 Багш одоо «${esc2(t2)}» хичээлийг удирдаж байна → <a id="gzlvgo" href="${esc2(lurl)}" style="color:#ffd84a">Нэгдэх</a>`, "#1b7a8c");
       const a = document.getElementById("gzlvgo");
       if (a) a.onclick = () => { try { sessionStorage.setItem("gz-live-ok-" + d.lid, "1"); } catch (_) {} };
       if (d.mode !== "free") {
         const b = document.getElementById("gzlvb");
         if (b) b.insertAdjacentHTML("beforeend", ' <span id="gzlvcd">· нээж байна…</span>');
         try { sessionStorage.setItem("gz-live-ok-" + d.lid, "1"); } catch (_) {}
-        window.__gzBack = setTimeout(() => location.replace("../l/" + d.lid + ".html"), 1000);
+        window.__gzBack = setTimeout(() => { window.__gzStay = false; location.replace(lurl); }, 1000);
       }
       return;
     }

@@ -13,11 +13,12 @@
           if (b) b.remove();
           clearTimeout(window.__gzBack);
           if (!d || !d.on || !d.lid) return;
-          var t = d.lid;
-          try { t = "№" + d.lid.split("_")[1] + " · " + GZ.title(d.lid); } catch (e) {}
+          var t = d.lid, oly = /^o_/.test(d.lid), url = oly ? "olymp.html#" + d.lid + (d.sec ? "/" + d.sec : "") : "l/" + d.lid + ".html";
+          if (oly) t = "🏅 Олимпиадын бэлтгэл";
+          else try { t = "№" + d.lid.split("_")[1] + " · " + GZ.title(d.lid); } catch (e) {}
           b = document.createElement("a");
           b.id = "gzlvi";
-          b.href = "l/" + d.lid + ".html";
+          b.href = url;
           b.onclick = function () { try { sessionStorage.setItem("gz-live-ok-" + d.lid, "1"); } catch (e) {} };
           b.style.cssText = "position:sticky;top:0;z-index:180;display:block;background:#1b7a8c;color:#fff;font:800 18px system-ui,sans-serif;padding:14px;text-align:center;text-decoration:none";
           b.textContent = "👩‍🏫 Багш «" + t + "» хичээлийг эхлүүлсэн — энд дарж нэгдэнэ үү →";
@@ -26,7 +27,7 @@
           if (d.mode !== "free") {
             b.textContent = "👩‍🏫 Багш «" + t + "» хичээлийг удирдаж байна — нээж байна…";
             try { sessionStorage.setItem("gz-live-ok-" + d.lid, "1"); } catch (e) {}
-            window.__gzBack = setTimeout(function () { location.replace("l/" + d.lid + ".html"); }, 1000);
+            window.__gzBack = setTimeout(function () { location.replace(url); }, 1000);
           }
         });
       };

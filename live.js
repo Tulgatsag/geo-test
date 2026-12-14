@@ -5,6 +5,11 @@
   var SECS = [["start", "Эхлэх"], ["slides", "Слайд"], ["learn", "Судлах"], ["match", "Тааруулах"], ["quiz", "Сорил"], ["gzopt", "⭐ Нэмэлт"], ["end", "Дүгнэлт"]];
   var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var base = location.href.replace(/[^/]*$/, "");
+  var OU = function () { return (window.GZO && GZO.units) || []; };
+  var isO = function (lid) { return /^o_/.test(lid || ""); };
+  var ou = function (lid) { return OU().filter(function (x) { return x.id === lid; })[0]; };
+  var urlOf = function (lid, sec) { return isO(lid) ? base + "olymp.html#" + lid + (sec ? "/" + sec : "") : base + "l/" + lid + ".html" + (sec ? "#" + sec : ""); };
+  var titleOf = function (lid) { if (isO(lid)) { var u = ou(lid); return u ? "🏅 " + u.title : lid; } try { return GZ.title ? GZ.title(lid) : lid; } catch (e) { return lid; } };
   var box = document.createElement("section");
   box.id = "gzlive";
   box.style.cssText = "max-width:1100px;margin:14px auto;background:#fff;border:2px solid #1b7a8c;border-radius:16px;padding:14px 16px;font:15px/1.5 system-ui,sans-serif;color:#17324a";
@@ -36,15 +41,21 @@
     var rows = (GZ.LES[g()] || []);
     return rows.filter(function (r) { return $("lva").checked || (r[2] && r[2] >= "2026-11-01" && !/^9999/.test(r[2])); });
   };
+  var secsOf = function (lid) { if (!isO(lid)) return SECS; var u = ou(lid); return u ? u.tasks.map(function (t) { return [t.id, u.kind === "topic" ? GZO.cats[t.id] : t.title]; }) : []; };
+  var L0 = function () { return $("lvl").value; }, lastLid = "";
   var fill = function () {
     var term = function (r) { return !r[2] || /^9999/.test(r[2]) ? "Бусад" : r[2] < "2026-11-01" ? "1-р улирал" : r[2] < "2027-01-01" ? "2-р улирал" : "3–4-р улирал"; };
     var grp = {};
     lessons().forEach(function (r) { (grp[term(r)] = grp[term(r)] || []).push(r); });
-    $("lvl").innerHTML = Object.keys(grp).map(function (k) { return '<optgroup label="' + k + '">' + grp[k].map(function (r) { return '<option value="g' + g() + "_" + r[0] + '">№' + r[0] + " · " + esc(r[1]) + (r[2] ? " (" + r[2].slice(5) + ")" : "") + "</option>"; }).join("") + "</optgroup>"; }).join("");
+    $("lvl").innerHTML = Object.keys(grp).map(function (k) { return '<optgroup label="' + k + '">' + grp[k].map(function (r) { return '<option value="g' + g() + "_" + r[0] + '">№' + r[0] + " · " + esc(r[1]) + (r[2] ? " (" + r[2].slice(5) + ")" : "") + "</option>"; }).join("") + "</optgroup>"; }).join("") +
+      (+g() >= 10 && OU().length ? '<optgroup label="🏅 Олимпиадын бэлтгэл (10–12)">' + OU().map(function (u) { return '<option value="' + u.id + '">' + u.icon + " " + esc(u.title) + "</option>"; }).join("") + "</optgroup>" : "");
     $("lvk").innerHTML = lessons().map(function (r) {
       var u = base + "l/g" + g() + "_" + r[0] + ".html";
       return '<div style="display:flex;gap:6px;align-items:center;margin:3px 0"><button class="lvx" data-u="' + esc(u) + '" style="padding:3px 10px;font-size:13px">Хуулах</button><span>№' + r[0] + " · " + esc(r[1]) + "</span></div>";
-    }).join("");
+    }).join("") + (+g() >= 10 ? OU().map(function (u) {
+      var u2 = urlOf(u.id);
+      return '<div style="display:flex;gap:6px;align-items:center;margin:3px 0"><button class="lvx" data-u="' + esc(u2) + '" style="padding:3px 10px;font-size:13px">Хуулах</button><span>🏅 ' + esc(u.title) + "</span></div>";
+    }).join("") : "");
   };
 
   var SN = { start: "Эхлэх", slides: "Слайд", learn: "Судлах", match: "Тааруулах", quiz: "Сорил", end: "Дүгнэлт", facts: "Баримт", mapg: "Газрын зураг", lab: "Лаб", studio: "Дүрслэл", case: "Кейс", mathg: "Тоо бод", ai: "AI шалгагч", sim: "Үзүүлэн", tools: "Багаж", earth: "Earth", web: "Цахим", career: "Мэргэжил" };
@@ -80,7 +91,7 @@
       var live = now - o.t < 90000, idle = (o.idle || 0) > 90;
       return '<button data-sid="' + esc(o.sid) + '" style="text-align:left;font:13px/1.4 system-ui,sans-serif;border:2px solid ' + (live ? (idle ? "#f2a541" : "#2e7d32") : "#c9d3da") + ';border-radius:12px;padding:8px;background:' + (live ? "#fff" : "#f3f6f8") + ';cursor:pointer;color:#17324a">' +
         "<b>№" + esc(o.no) + " " + esc(o.name || "Сурагч") + "</b><br>" +
-        '<span style="color:#5b7180">' + esc((SN[o.sec] || o.sec || "—")) + " · " + esc(String(o.lid).replace(/^g\d+_/, "№")) + "</span>" +
+        '<span style="color:#5b7180">' + esc((SN[o.sec] || o.sec || "—")) + " · " + esc(isO(o.lid) ? "🏅 олимпиад" : String(o.lid).replace(/^g\d+_/, "№")) + "</span>" +
         '<div style="height:6px;background:#e3ebf0;border-radius:4px;margin:5px 0;overflow:hidden"><div style="height:100%;width:' + Math.min(100, o.pct || 0) + '%;background:#1b7a8c"></div></div>' +
         (o.pct || 0) + "% · " + (o.ex || []).length + " дасгал" + (o.lv ? " · гарсан " + o.lv : "") + "<br>" +
         '<span style="color:' + (live ? (idle ? "#a86400" : "#2e7d32") : "#8a9aa5") + '">' + (live ? (idle ? "⏸ " + Math.round(o.idle / 60) + " мин идэвхгүй" : "🟢 ажиллаж байна") : "⚪ " + ago(o.t) + " өмнө") + "</span></button>";
@@ -92,7 +103,7 @@
     if (!o) return;
     openSid = sid;
     var wt = Object.keys(o.wt || {}).map(function (k) { return [WTN[k] || k, o.wt[k]]; });
-    var sk = Object.keys(o.sk || {}).filter(function (k) { return SKN[k]; }).map(function (k) { return SKN[k] + " " + o.sk[k] + "%"; });
+    var sk = Object.keys(o.sk || {}).map(function (k) { return (SKN[k] || k) + " " + o.sk[k] + "%"; });
     var ex = (o.ex || []).map(function (k) { return EXN[k] || k; });
     var keepName = refresh && $("lvnm") ? $("lvnm").checked : false;
     var d = $("lvd");
@@ -118,16 +129,20 @@
       put({ show: { title: "Жишээ ажил" + ($("lvnm").checked ? ": " + (o.name || "№" + o.no) : ""), lid: o.lid, items: items } });
     };
     $("lvsx").onclick = function () { put({ show: null }); };
-    $("lvop").onclick = function () { window.open(base + "l/" + o.lid + ".html#" + (o.sec || "start"), "_blank"); };
+    $("lvop").onclick = function () { window.open(isO(o.lid) ? urlOf(o.lid) : urlOf(o.lid, o.sec || "start"), "_blank"); };
   };
   var btns = function () {
-    $("lvb").innerHTML = SECS.map(function (s) { return '<button data-s="' + s[0] + '" class="' + (s[0] === sec ? "on" : "") + '">' + s[1] + "</button>"; }).join("");
+    var SS = secsOf(L0());
+    if (!SS.some(function (x) { return x[0] === sec; }) && SS.length) sec = SS[0][0];
+    $("lvb").innerHTML = SS.map(function (s) { return '<button data-s="' + s[0] + '" class="' + (s[0] === sec ? "on" : "") + '">' + s[1] + "</button>"; }).join("");
   };
   var status = function (d) {
     cur = d;
     if (!d || !d.on) { $("lvst").textContent = "Одоогоор удирдлагатай хичээл алга."; return; }
-    var s = (SECS.filter(function (x) { return x[0] === d.sec; })[0] || [0, d.sec])[1];
-    $("lvst").textContent = "🟢 " + $("lvc").value + " анги · " + (GZ.title ? GZ.title(d.lid) : d.lid) + " · " + (d.mode === "free" ? "чөлөөтэй" : "хэсэг: " + s) + (d.pause ? " · 👀 түгжээтэй" : "") + (d.show ? " · ⭐ жишээ үзүүлж байна" : "");
+    var s = (secsOf(d.lid).filter(function (x) { return x[0] === d.sec; })[0] || [0, d.sec])[1];
+    if (d.lid !== lastLid) { lastLid = d.lid; if ($("lvl").querySelector('option[value="' + d.lid + '"]')) $("lvl").value = d.lid; }
+    btns();
+    $("lvst").textContent = "🟢 " + $("lvc").value + " анги · " + titleOf(d.lid) + " · " + (d.mode === "free" ? "чөлөөтэй" : "хэсэг: " + s) + (d.pause ? " · 👀 түгжээтэй" : "") + (d.show ? " · ⭐ жишээ үзүүлж байна" : "");
   };
   var watch = function () {
     if (unsub) unsub();
@@ -150,12 +165,17 @@
     $("lvd").onclick = function (e) { if (e.target === $("lvd")) { openSid = ""; $("lvd").style.display = "none"; } };
     $("lvc").onchange = function () { try { localStorage.setItem("gz-live-cls", $("lvc").value); } catch (e) {} rows = []; draw(); fill(); watch(); poll(); };
     $("lva").onchange = fill;
+    $("lvl").onchange = function () { btns(); };
     $("lvb").onclick = function (e) {
       var b = e.target.closest("button"); if (!b) return;
       sec = b.dataset.s; btns();
-      if (cur && cur.on) put({ sec: sec, mode: "led", lid: cur.lid });
+      if (cur && cur.on && cur.lid === $("lvl").value) put({ sec: sec, mode: "led", lid: cur.lid });
     };
-    $("lvgo").onclick = function () { put({ lid: $("lvl").value, sec: sec, mode: "led", pause: false }); };
+    $("lvgo").onclick = function () {
+      var lid = $("lvl").value, SS = secsOf(lid);
+      if (!SS.some(function (x) { return x[0] === sec; })) sec = SS.length ? SS[0][0] : "start";
+      put({ lid: lid, sec: sec, mode: "led", pause: false, show: null });
+    };
     $("lvp").onclick = function () { put({ pause: !(cur && cur.pause) }); };
     $("lvf").onclick = function () { put({ mode: "free", pause: false }); };
     $("lvs").onclick = function () { GZFB.setLive($("lvc").value, { on: false }).catch(function (e) { $("lvst").textContent = "⚠️ " + (e.message || e); }); };

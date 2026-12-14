@@ -896,7 +896,7 @@ const CIMG = { "w_khongoryn_els": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     $("main").innerHTML = `${hello}${appTip()}
  <section><h2>${next ? "Дараагийн хичээл" : "Одоо үзэх хичээл"}</h2><p class="sub">${g}-р анги · ${now.getFullYear()} оны ${now.getMonth() + 1}-р сарын ${now.getDate()}</p>${lead ? `<p class="lead">${lead}</p>` : ""}<div class="week">${cards}</div></section>
  ${meSec}
- <section><h2>Тэмцээн ба асуулт</h2><div class="cmp"><a href="atlas.html"><b>🎮 Атлас тоглоом</b>Улс, далбаа, нийслэл, гол, нуур, уул, амьтан, ургамал · 14 тоглоом · 🏫 сургуулийн өрсөлдөөнд тоологдоно</a><a href="3d.html"><b>🧊 3D үзүүлэн</b>Дэлхийн бүтэц, агаар мандал, хиртэлт-түрлэг, галт уул</a><a href="#comp"><b>🏆 Долоо хоногийн тэмцээн</b>12 асуулт · бүх ангид нээлттэй · ${wkId(/* @__PURE__ */ new Date())}</a><a href="#board"><b>❓ Асуултын самбар</b>Сурагчдын зохиосон асуултад хариул, өөрөө асуулт зохио</a></div></section>
+ <section><h2>Тэмцээн ба асуулт</h2><div class="cmp"><a href="atlas.html"><b>🎮 Атлас тоглоом</b>Улс, далбаа, нийслэл, гол, нуур, уул, амьтан, ургамал · 14 тоглоом · 🏫 сургуулийн өрсөлдөөнд тоологдоно</a>${+g >= 10 ? `<a href="olymp.html"><b>🏅 Олимпиадын бэлтгэл</b>10–12-р анги · сонгон · iGeo хэлбэрийн даалгавар, 8 ангиллын дасгал, 60 минутын загвар сорил</a>` : ""}<a href="3d.html"><b>🧊 3D үзүүлэн</b>Дэлхийн бүтэц, агаар мандал, хиртэлт-түрлэг, галт уул</a><a href="#comp"><b>🏆 Долоо хоногийн тэмцээн</b>12 асуулт · бүх ангид нээлттэй · ${wkId(/* @__PURE__ */ new Date())}</a><a href="#board"><b>❓ Асуултын самбар</b>Сурагчдын зохиосон асуултад хариул, өөрөө асуулт зохио</a></div></section>
  <section><div class="hd"><h2>Шалгалт</h2><button class="qrb" style="padding:0 14px" data-q="g${g}" data-t="${g}-р анги · Сурагчийн хуудас">Ангийн QR</button></div><p class="sub">📅 Шалгалт бүрийг <b>нэг л удаа</b> өгнө. Нэгжийн шалгалт танай ангийн хуваарийн дагуу <b>зөвхөн шалгалтын өдөр</b> нээгдэнэ; улирлын шалгалтыг багшийн өгсөн кодоор эхлүүлнэ. ⚠️ Дутуу хичээлээ шалгалтын өдрөөс өмнө нөхөөрэй.</p>
  <div class="ex">${ex || '<p class="empty">Одоогоор шалгалт алга.</p>'}</div>
  <div class="live"><div><h3>Ангид Kahoot тоглох үед</h3><p>kahoot.it руу ороод багшийн дэлгэц дээрх PIN кодыг бичнэ, эсвэл QR-ийг уншуулна.</p><a class="btn" href="https://kahoot.it/">kahoot.it нээх →</a></div>
@@ -1077,5 +1077,5 @@ const CIMG = { "w_khongoryn_els": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
 }
 </script></body></html>
 
-<script src="livest.js?v=11a8ab5b"></script>
+<script src="livest.js?v=43886b90"></script>
 </body></html>
