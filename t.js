@@ -672,8 +672,7 @@
   const lid = (location.pathname.match(/(g\d+_\d+)\.html/) || [])[1] || "";
   const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
   const SECS = $$("main section[id]").map((s) => s.id);
-  const EX = [["hook", "Таамаглал", "start"], ["case", "Кейс", "case"], ["match", "Тааруулах", "match"], ["ai", "AI шалгагч", "ai"], ["quiz", "Сорил", "quiz"]];
-  if ($("#hIn")) EX.splice(1, 0, ["tool", "Дасгал 1", "tool"]);
+  const EX = [["hook", "Таамаглал", "start"], ["match", "Тааруулах", "match"], ["quiz", "Сорил", "quiz"]];
   if ($("#build")) EX.splice(1, 0, ["build", "Бүтээх", "learn"]);
   if ($("#concl")) EX.push(["concl", "Дүгнэлт", "end"]);
   let ME = null, P = null, L = { seen: [], ex: {} }, OTHER = null, LC = "";
@@ -730,7 +729,7 @@ body{padding-bottom:110px}
     }
   };
   const NS = () => GZ.hasForm() && !!ME;
-  const CORE = ["start", "slides", "learn", "facts", "case", "match", "ai", "quiz", "end", "mapg"], CSEC = SECS.filter((x) => CORE.includes(x));
+  const CORE = ["start", "slides", "learn", "match", "quiz", "end"], CSEC = SECS.filter((x) => CORE.includes(x));
   const core = () => {
     const t = CSEC.length + EX.length;
     return t ? (CSEC.filter((s) => L.seen.includes(s)).length + EX.filter((e) => L.ex[e[0]]).length) / t * 100 : 100;
@@ -1280,6 +1279,18 @@ body{padding-bottom:110px}
       d.style.cssText = "margin:14px auto;max-width:900px";
       d.innerHTML = `<summary style="cursor:pointer;list-style:none;background:#fff6d6;border:2px dashed #e0b400;border-radius:16px;padding:14px 16px;font:800 17px system-ui,sans-serif;color:#5d4200">⭐ Нэмэлт даалгаврууд (${opt.length}) — заавал биш, XP авна ▾</summary>`;
       end.parentNode.insertBefore(d, end);
+      try {
+        const nv = document.querySelector("main nav");
+        if (nv && !nv.querySelector(".gzoptl")) {
+          nv.querySelectorAll("a[href^='#']").forEach((a) => { if (!CORE.includes(a.getAttribute("href").slice(1))) a.style.display = "none"; });
+          const a = document.createElement("a");
+          a.href = "#gzopt"; a.className = "gzoptl"; a.textContent = "⭐ Нэмэлт";
+          a.onclick = () => { d.open = true; };
+          const e = nv.querySelector('a[href="#end"]');
+          e ? nv.insertBefore(a, e) : nv.appendChild(a);
+        }
+      } catch (_) {
+      }
       opt.forEach((x) => {
         const b = x.querySelector(".optb");
         if (b) b.remove();
