@@ -28,6 +28,15 @@ window.gzTextOk = function(t, o) {
   const bad = (w) => w.length >= 4 && (/[аоу]/.test(w) && /[эөү]/.test(w) && !/[ийеёюя]/.test(w) || /[аэиоуөүеёюяы]{3,}/.test(w) || /[бвгджзйклмнпрстфхцчшщ]{5,}/.test(w) || !/[аэиоуөүеёюяы]/.test(w));
   const nb = cy.filter(bad).length;
   if (cy.length && nb / cy.length > 0.25) return { ok: false, msg: "Бичвэр утгагүй үсгийн цуваа шиг харагдаж байна. Жинхэнэ үгээр, юу харснаа бич — багш уншина." };
+  if (/…|\.\.\./.test(t)) return { ok: false, msg: "«…»-ийн оронд өөрийн үгээр нөхөж бич." };
+  if (/(.)\1\1/i.test(t.replace(/[\d\s.,!?-]/g, "")) || /([а-яөүёa-z]{2,4})\1\1/i.test(t)) return { ok: false, msg: "Нэг үсэг, үеийг давтаж бичихгүй — жинхэнэ үгээр бич." };
+  const lat = W.filter((w) => /^[a-z]+$/.test(w) && w.length > 2);
+  if (W.length && lat.length / W.length > 0.4) return { ok: false, msg: "Монгол үсгээр, бүтэн өгүүлбэрээр бич." };
+  if (cy.length && cy.reduce((s, w) => s + w.length, 0) / cy.length > 12) return { ok: false, msg: "Бичвэр утгагүй үсгийн цуваа шиг харагдаж байна. Жинхэнэ үгээр бич." };
+  if (o.tpl) {
+    const TW = new Set((String(o.tpl).toLowerCase().match(/[а-яөүё]+/g) || []).map((w) => w.slice(0, 5)));
+    if (TW.size && cy.length && cy.filter((w) => TW.has(w.slice(0, 5))).length / cy.length >= 0.7) return { ok: false, msg: "Загвар өгүүлбэрийг хуулахгүй — өөрийн бодлоо бич." };
+  }
   if (need) {
     const V = new Set((o.vocab || []).concat("барилга байшин зам гудамж гол нуур далай эрэг ус уул толгод тал цөл элс ой мод ургамал ногоон саарал цагаан бор шар хар хөх улаан өнгө хөрс хот тосгон сум талбай гүүр боомт онгоц машин төмөр зам хойд өмнөд зүүн баруун том жижиг олон цөөн өндөр нам хавтгай гудамж төв зах хүн ам хүмүүс үйлдвэр уурхай газар тариа мал бэлчээр мөс цас үүл суурьшил хэлбэр шугам дугуй тойрог километр метр км харагдаж харагдана байна байсан".split(" ")).map((w) => w.slice(0, 4)));
     const hit = new Set(cy.filter((w) => w.length >= 3 && V.has(w.slice(0, 4))).map((w) => w.slice(0, 4))).size;
@@ -1081,7 +1090,7 @@ window.gzTextOk = function(t, o) {
     }, s42 = function() {
       step(3);
       body.innerHTML = `<h3>4. Графикийг тайлбарла</h3><div class="ch">${svgChart(DS.v)}</div><p>Эхлэл: «Энэ график … -ийг харуулж байна. Хамгийн их нь … , хамгийн бага нь … . Ийм байгаа шалтгаан нь … учраас.»</p><textarea rows="4" maxlength="600" placeholder="Миний тайлбар…"></textarea><ul class="rub"><li data-r="n">Графикийн дор хаяж нэг тоог дурдсан</li><li data-r="c">Харьцуулсан (их, бага, өссөн, буурсан, дахин…)</li><li data-r="w">Шалтгаан тайлбарласан (учир, шалтгаан, тул, улмаас…)</li><li data-r="l">Дор хаяж 2 өгүүлбэр (60+ тэмдэгт)</li></ul><button class="lgo">Хадгалах</button> <span class="lres"></span>`;
-      const ta = $("textarea", body), R = { n: (t) => /\d/.test(t), c: (t) => /их|бага|өссөн|өсч|буурсан|буурч|дахин|хамгийн|нэмэгд|цөөр/i.test(t), w: (t) => /учир|шалтгаан|тул\b|улмаас|учраас|нөлөө/i.test(t), l: (t) => t.trim().length >= 60 };
+      const ta = $("textarea", body), R = { n: (t) => /\d/.test(t), c: (t) => /их|бага|өссөн|өсч|буурсан|буурч|дахин|хамгийн|нэмэгд|цөөр/i.test(t), w: (t) => /учир|шалтгаан|тул\b|улмаас|учраас|нөлөө/i.test(t), l: (t) => t.trim().length >= 60 && window.gzTextOk(t, { min: 10, need: 0 }).ok };
       const chk = () => {
         const t = ta.value;
         let s = 0;
@@ -1095,8 +1104,9 @@ window.gzTextOk = function(t, o) {
       ta.oninput = chk;
       $(".lgo", body).onclick = () => {
         const s = chk();
-        if (s < 75) {
-          $(".lres", body).textContent = "Жагсаалтын дор хаяж 3 нь ✓ болох ёстой.";
+        if (s < 75 || !R.l(ta.value)) {
+          const tr = window.gzTextOk(ta.value, { min: 10, need: 0 });
+          $(".lres", body).textContent = !tr.ok ? tr.msg : !R.l(ta.value) ? "Дор хаяж 2 өгүүлбэр (60+ тэмдэгт) бич." : "Жагсаалтын дор хаяж 3 нь ✓ болох ёстой.";
           return;
         }
         fire("explain", { v: 25, sk: "explain", sc: s, txt: ta.value.trim(), msg: "тайлбар бичлээ" });
@@ -1145,7 +1155,7 @@ window.gzTextOk = function(t, o) {
     $(".kws", CN).innerHTML = "Түлхүүр үгс (дор хаяж 2-ыг ашигла): " + kw.map((k) => `<span data-k="${esc(k)}">${esc(k)}</span>`).join("");
     const stem = (k) => k.toLowerCase().split(/\s+/).map((w) => w.slice(0, Math.max(4, Math.ceil(w.length * 0.7))));
     const used = (t) => kw.filter((k) => stem(k).every((s) => t.toLowerCase().includes(s)));
-    const RB = [["r", "Шалгуур бүрээр өөрийгөө үнэлсэн", () => Object.keys(rate).length === CD.crit.length], ["p", "Гурван өгүүлбэр бүгдийг бичсэн", () => tas.every((t) => t.value.trim().length >= 15)], ["k", "Дор хаяж 2 түлхүүр үг ашигласан", () => used(tas.map((t) => t.value).join(" ")).length >= 2], ["w", "«Учир нь» гэж шалтгаанаа тайлбарласан", () => /учир|шалтгаан|тул\b|учраас/i.test(tas.map((t) => t.value).join(" "))]];
+    const RB = [["r", "Шалгуур бүрээр өөрийгөө үнэлсэн", () => Object.keys(rate).length === CD.crit.length], ["p", "Гурван өгүүлбэр бүгдийг утгатай, өөрийн үгээр бичсэн", () => tas.every((t) => window.gzTextOk(t.value, { min: 4, need: 0, tpl: t.placeholder }).ok)], ["k", "Дор хаяж 2 түлхүүр үг ашигласан", () => used(tas.map((t) => t.value).join(" ")).length >= 2], ["w", "«Учир нь» гэж шалтгаанаа тайлбарласан", () => /учир|шалтгаан|тул\b|учраас/i.test(tas.map((t) => t.value).join(" "))]];
     $(".rub", CN).innerHTML = RB.map((r) => `<li data-r="${r[0]}">${r[1]}</li>`).join("");
     const chk = () => {
       const t = tas.map((x) => x.value).join(" "), u = used(t);
@@ -1162,7 +1172,8 @@ window.gzTextOk = function(t, o) {
     $(".cgo", CN).onclick = () => {
       const s = chk();
       if (s < 100) {
-        $(".cout", CN).textContent = "Жагсаалтын бүгд ✓ болох хүртэл гүйцээгээрэй.";
+        const bt = tas.findIndex((t) => !window.gzTextOk(t.value, { min: 4, need: 0, tpl: t.placeholder }).ok);
+        $(".cout", CN).textContent = bt >= 0 ? `${bt + 1}-р өгүүлбэр: ${window.gzTextOk(tas[bt].value, { min: 4, need: 0, tpl: tas[bt].placeholder }).msg}` : "Жагсаалтын бүгд ✓ болох хүртэл гүйцээгээрэй.";
         return;
       }
       const av = Object.values(rate).reduce((a, b) => a + b, 0) / CD.crit.length, c = $(".card2", CN);
@@ -1466,9 +1477,10 @@ window.gzTextOk = function(t, o) {
       if (go) {
         const tx = $("textarea", box).value.trim(), o = $(".sout", box);
         const w = tx.split(/\s+/).filter(Boolean).length, kw = KW[t.type].test(tx), nm = /\d/.test(tx);
-        if (w < 8) {
+        const tr = window.gzTextOk(tx, { min: 8, need: 0 });
+        if (w < 8 || !tr.ok || !nm) {
           o.className = "sout fb wrong";
-          o.textContent = "Дор хаяж 8 үгтэй, тоо оруулсан тайлбар бич.";
+          o.textContent = !tr.ok && w >= 8 ? tr.msg : "Дор хаяж 8 үгтэй, тоо оруулсан тайлбар бич.";
           return;
         }
         const q = Math.round(40 + (kw ? 30 : 0) + (nm ? 30 : 0));

@@ -1,3 +1,32 @@
+if (typeof window.gzTextOk !== "function") {
+window.gzTextOk = function(t, o) {
+  o = o || {};
+  const min = o.min || 8, need = o.need == null ? 2 : o.need;
+  t = String(t || "").trim();
+  const W = t.toLowerCase().match(/[а-яөүё]+|[a-z]+|\d+/g) || [];
+  const cy = W.filter((w) => /[а-яөүё]/.test(w));
+  if (W.length < min) return { ok: false, msg: `Дор хаяж ${min} үгтэй, бүтэн өгүүлбэрээр бич (одоо ${W.length}).` };
+  if (new Set(W).size < Math.ceil(min * 0.6)) return { ok: false, msg: "Нэг үгийг давтахгүй, ажигласан зүйлээ өөр өөр үгээр тайлбарла." };
+  const bad = (w) => w.length >= 4 && (/[аоу]/.test(w) && /[эөү]/.test(w) && !/[ийеёюя]/.test(w) || /[аэиоуөүеёюяы]{3,}/.test(w) || /[бвгджзйклмнпрстфхцчшщ]{5,}/.test(w) || !/[аэиоуөүеёюяы]/.test(w));
+  const nb = cy.filter(bad).length;
+  if (cy.length && nb / cy.length > 0.25) return { ok: false, msg: "Бичвэр утгагүй үсгийн цуваа шиг харагдаж байна. Жинхэнэ үгээр, юу харснаа бич — багш уншина." };
+  if (/…|\.\.\./.test(t)) return { ok: false, msg: "«…»-ийн оронд өөрийн үгээр нөхөж бич." };
+  if (/(.)\1\1/i.test(t.replace(/[\d\s.,!?-]/g, "")) || /([а-яөүёa-z]{2,4})\1\1/i.test(t)) return { ok: false, msg: "Нэг үсэг, үеийг давтаж бичихгүй — жинхэнэ үгээр бич." };
+  const lat = W.filter((w) => /^[a-z]+$/.test(w) && w.length > 2);
+  if (W.length && lat.length / W.length > 0.4) return { ok: false, msg: "Монгол үсгээр, бүтэн өгүүлбэрээр бич." };
+  if (cy.length && cy.reduce((s, w) => s + w.length, 0) / cy.length > 12) return { ok: false, msg: "Бичвэр утгагүй үсгийн цуваа шиг харагдаж байна. Жинхэнэ үгээр бич." };
+  if (o.tpl) {
+    const TW = new Set((String(o.tpl).toLowerCase().match(/[а-яөүё]+/g) || []).map((w) => w.slice(0, 5)));
+    if (TW.size && cy.length && cy.filter((w) => TW.has(w.slice(0, 5))).length / cy.length >= 0.7) return { ok: false, msg: "Загвар өгүүлбэрийг хуулахгүй — өөрийн бодлоо бич." };
+  }
+  if (need) {
+    const V = new Set((o.vocab || []).concat("барилга байшин зам гудамж гол нуур далай эрэг ус уул толгод тал цөл элс ой мод ургамал ногоон саарал цагаан бор шар хар хөх улаан өнгө хөрс хот тосгон сум талбай гүүр боомт онгоц машин төмөр зам хойд өмнөд зүүн баруун том жижиг олон цөөн өндөр нам хавтгай гудамж төв зах хүн ам хүмүүс үйлдвэр уурхай газар тариа мал бэлчээр мөс цас үүл суурьшил хэлбэр шугам дугуй тойрог километр метр км харагдаж харагдана байна байсан".split(" ")).map((w) => w.slice(0, 4)));
+    const hit = new Set(cy.filter((w) => w.length >= 3 && V.has(w.slice(0, 4))).map((w) => w.slice(0, 4))).size;
+    if (hit < need) return { ok: false, msg: "Юу харснаа тодорхой бич: барилга, зам, гол, ургамал, өнгө, хэлбэр, чиг зүг гэх мэт." };
+  }
+  return { ok: true };
+};
+}
 /*gzc*/var __async = (__this, __arguments, generator) => {
   return new Promise((resolve, reject) => {
     var fulfilled = (value) => {
@@ -288,6 +317,22 @@ render = function() {
   };
   qs.addEventListener("change", keep);
   qs.addEventListener("input", later);
+  const sub = document.getElementById("sub"), orig = sub && sub.onclick;
+  if (sub && orig) sub.onclick = () => {
+    const bad = e.q.map((q, i) => {
+      if (q.o) return 0;
+      const v = ((app.querySelector(`[data-t="${i}"]`) || {}).value || "").trim();
+      return v && !window.gzTextOk(v, { min: 6, need: 0 }).ok ? i + 1 : 0;
+    }).filter(Boolean);
+    if (bad.length && !sub.dataset.ow) {
+      sub.dataset.ow = 1;
+      sub.textContent = `⚠️ ${bad.join(", ")}-р асуултын хариулт утгагүй эсвэл хэт богино — тооцогдохгүй. Засаад илгээ (дахин дарвал тэр чигт нь илгээнэ)`;
+      const t = app.querySelector(`[data-t="${bad[0] - 1}"]`);
+      if (t) t.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    orig();
+  };
 };
 const _grade = grade;
 grade = function() {
@@ -297,9 +342,11 @@ grade = function() {
     const okw = (q, i) => {
       const t = ((app.querySelector(`[data-t="${i}"]`) || {}).value || "").toLowerCase();
       const kw = (q.kw || []).map((k) => String(k).toLowerCase().slice(0, 5)).filter(Boolean);
+      if (!t.trim()) return "0";
+      if (!window.gzTextOk(t, { min: 6, need: 0 }).ok) return "-";
       if (!kw.length) return ".";
       const w = t.split(/\s+/).filter((x) => x.length > 2);
-      if (w.length < 6) return t.trim() ? "-" : "0";
+      if (w.length < 6) return "-";
       const h = kw.filter((k) => t.includes(k)).length;
       return h >= Math.ceil(kw.length / 2) ? "+" : h ? "~" : "-";
     };
@@ -326,7 +373,21 @@ grade = function() {
       (big && big.parentNode ? big.parentNode : app).insertBefore(d, big ? big.nextSibling : app.firstChild);
     } catch (_) {
     }
-    const open = "[АШ:" + ia + "]\n" + e.q.map((q, i) => q.o ? null : `${i + 1}) ${(app.querySelector(`[data-t="${i}"]`) || {}).value || "—"}`).filter(Boolean).join("\n");
+    const oflag = (i) => {
+      const v = ((app.querySelector(`[data-t="${i}"]`) || {}).value || "").trim();
+      return !v ? "[ХООСОН] " : !window.gzTextOk(v, { min: 6, need: 0 }).ok ? "[УТГАГҮЙ] " : "";
+    };
+    e.q.forEach((q, i) => {
+      if (q.o) return;
+      const ta = app.querySelector(`[data-t="${i}"]`);
+      if (!ta) return;
+      const v = ta.value.trim(), r = window.gzTextOk(v, { min: 6, need: 0 }), d = document.createElement("div");
+      d.className = "fb";
+      d.style.cssText = v && r.ok ? "color:#1e5b34" : "color:#b3261e;font-weight:700";
+      d.textContent = !v ? "⚠️ Хоосон үлдээсэн — энэ асуултад оноо авахгүй." : !r.ok ? "⚠️ Хариулт тооцогдохгүй: " + r.msg + " Багш шалгана." : "✓ Хариулт хүлээн авлаа — багш шалгуураар үнэлнэ.";
+      ta.after(d);
+    });
+    const open = "[АШ:" + ia + "]\n" + e.q.map((q, i) => q.o ? null : `${i + 1}) ${oflag(i)}${(app.querySelector(`[data-t="${i}"]`) || {}).value || "—"}`).filter(Boolean).join("\n");
     PR = GZ.prog(ME.id);
     const n = st.n || GZ.used(PR, id) + 1;
     delete PR.A[id];

@@ -45,7 +45,7 @@
     if (L.hw) o.textContent = "✓ Өмнө нь илгээсэн";
     const wok = (t, min) => {
       const w = t.match(/[А-Яа-яӨөҮүЁёA-Za-z]{2,}/g) || [];
-      return w.length >= min && new Set(w.map((x) => x.toLowerCase())).size >= Math.min(3, min);
+      return w.length >= min && new Set(w.map((x) => x.toLowerCase())).size >= Math.min(3, min) && (typeof window.gzTextOk !== "function" || window.gzTextOk(t, { min, need: 0 }).ok);
     };
     const hwOk = () => F.every((f, i) => wok(T[i].value, f.min)), txt = () => F.map((f, i) => f.pre + T[i].value.trim()).join(" | ");
     const mk = () => {
