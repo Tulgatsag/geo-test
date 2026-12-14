@@ -11,6 +11,7 @@
         GZFB.watchLive(s.cls, function (d) {
           var b = document.getElementById("gzlvi");
           if (b) b.remove();
+          clearTimeout(window.__gzBack);
           if (!d || !d.on || !d.lid) return;
           var t = d.lid;
           try { t = "№" + d.lid.split("_")[1] + " · " + GZ.title(d.lid); } catch (e) {}
@@ -21,6 +22,12 @@
           b.style.cssText = "position:sticky;top:0;z-index:180;display:block;background:#1b7a8c;color:#fff;font:800 18px system-ui,sans-serif;padding:14px;text-align:center;text-decoration:none";
           b.textContent = "👩‍🏫 Багш «" + t + "» хичээлийг эхлүүлсэн — энд дарж нэгдэнэ үү →";
           document.body.insertBefore(b, document.body.firstChild);
+          clearTimeout(window.__gzBack);
+          if (d.mode !== "free") {
+            b.textContent = "👩‍🏫 Багш «" + t + "» хичээлийг удирдаж байна — 3 секундийн дараа автоматаар нэгдэнэ →";
+            try { sessionStorage.setItem("gz-live-ok-" + d.lid, "1"); } catch (e) {}
+            window.__gzBack = setTimeout(function () { location.replace("l/" + d.lid + ".html"); }, 3000);
+          }
         });
       };
       w();

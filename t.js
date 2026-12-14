@@ -1474,6 +1474,8 @@ body{padding-bottom:110px}
   let lvLast = "";
   const liveApply = (d) => {
     ["gzlvb", "gzlvp"].forEach((x) => { const e = document.getElementById(x); if (e) e.remove(); });
+    window.__gzStay = !!(d && d.on && d.mode !== "free" && d.lid === lid);
+    clearTimeout(window.__gzBack);
     $$("main section[id]").forEach((x) => { x.inert = false; x.style.opacity = ""; x.style.filter = ""; });
     if (!d || !d.on) { lvLast = ""; return; }
     const ban = (html, bg) => {
@@ -1496,6 +1498,12 @@ body{padding-bottom:110px}
       ban(`👩‍🏫 Багш одоо «${esc2(t2)}» хичээлийг удирдаж байна → <a id="gzlvgo" href="../l/${esc2(d.lid)}.html" style="color:#ffd84a">Нэгдэх</a>`, "#1b7a8c");
       const a = document.getElementById("gzlvgo");
       if (a) a.onclick = () => { try { sessionStorage.setItem("gz-live-ok-" + d.lid, "1"); } catch (_) {} };
+      if (d.mode !== "free") {
+        const b = document.getElementById("gzlvb");
+        if (b) b.insertAdjacentHTML("beforeend", ' <span id="gzlvcd">· 3 секундийн дараа автоматаар шилжинэ</span>');
+        try { sessionStorage.setItem("gz-live-ok-" + d.lid, "1"); } catch (_) {}
+        window.__gzBack = setTimeout(() => location.replace("../l/" + d.lid + ".html"), 3000);
+      }
       return;
     }
     try { sessionStorage.setItem("gz-live-ok-" + lid, "1"); } catch (_) {}
@@ -1520,6 +1528,45 @@ body{padding-bottom:110px}
       if (tg) setTimeout(() => tg.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
     }
   };
+  (() => {
+    const say = () => {
+      let d = document.getElementById("gzstay");
+      if (!d) {
+        d = document.createElement("div");
+        d.id = "gzstay";
+        d.style.cssText = "position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:9600;background:#b3261e;color:#fff;font:700 16px system-ui,sans-serif;padding:12px 18px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)";
+        document.body.appendChild(d);
+      }
+      d.textContent = "🔒 Багшийн удирдлагатай хичээлийн үеэр хичээлээс гарах боломжгүй.";
+      clearTimeout(d._t);
+      d._t = setTimeout(() => d.remove(), 2500);
+    };
+    document.addEventListener("click", (e) => {
+      if (!window.__gzStay) return;
+      const a = e.target.closest && e.target.closest("a[href]");
+      if (!a) return;
+      const h = a.getAttribute("href") || "";
+      if (h.startsWith("#") || h.startsWith("javascript:")) return;
+      let u;
+      try { u = new URL(h, location.href); } catch (_) { return; }
+      if (u.origin === location.origin && u.pathname === location.pathname) return;
+      if (a.target === "_blank" && u.origin !== location.origin) return;
+      e.preventDefault();
+      e.stopPropagation();
+      say();
+    }, true);
+    try { history.pushState({ gzStay: 1 }, "", location.href); } catch (_) {}
+    addEventListener("popstate", () => {
+      if (!window.__gzStay) return;
+      try { history.pushState({ gzStay: 1 }, "", location.href); } catch (_) {}
+      say();
+    });
+    addEventListener("beforeunload", (e) => {
+      if (!window.__gzStay) return;
+      e.preventDefault();
+      e.returnValue = "";
+    });
+  })();
   const gzLive = () => __async(null, null, function* () {
     if (!lid || !window.GZFB || !GZFB.on || !GZFB.watchLive) return;
     const s = yield GZ.cur();
