@@ -23,6 +23,8 @@
     '<button id="lvf" class="lvx">🔓 Чөлөөтэй ажиллуулах</button>' +
     '<button id="lvs" class="lvx" style="background:#fdecea;color:#b3261e">⏹ Дуусгах</button></div>' +
     '<p id="lvst" style="margin:10px 0 0;font-weight:700"></p>' +
+    '<details id="lvgw" open style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">👀 Сурагчдын цонх <span id="lvgn" style="font-weight:400;color:#5b7180"></span></summary><p style="font-size:13px;color:#5b7180;margin:4px 0">Удирдлагатай хичээл эхэлсэн үед сурагч бүрийн явц 20 секунд тутам шинэчлэгдэнэ. Карт дээр дарж ажлыг нь харж, ангид жишээ болгон үзүүлнэ.</p><div id="lvg" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px"></div></details>' +
+    '<div id="lvd" style="position:fixed;inset:0;z-index:9999;background:rgba(14,30,45,.6);display:none;align-items:center;justify-content:center;padding:16px"></div>' +
     '<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">🔗 Whale Class-д тавих холбоосууд</summary><p style="font-size:14px;color:#5b7180;margin:6px 0">Хичээл бүрийн холбоосыг хуулж Whale Class (Whalespace)-ийн даалгаварт тавина. Сурагч Whalebook дээрээ дарж нээнэ.</p><div id="lvk" style="max-height:260px;overflow:auto;font-size:14px"></div></details>';
   var st = document.createElement("style");
   st.textContent = "#gzlive .lvx,#gzlive #lvb button{font:inherit;font-weight:700;border:1px solid #c9d3da;border-radius:999px;padding:8px 14px;cursor:pointer;background:#eef3f6}#gzlive #lvb button.on{background:#1b7a8c;color:#fff;border-color:#1b7a8c}#gzlive select{font:inherit;padding:6px;border-radius:8px}";
@@ -44,6 +46,80 @@
       return '<div style="display:flex;gap:6px;align-items:center;margin:3px 0"><button class="lvx" data-u="' + esc(u) + '" style="padding:3px 10px;font-size:13px">Хуулах</button><span>№' + r[0] + " · " + esc(r[1]) + "</span></div>";
     }).join("");
   };
+
+  var SN = { start: "Эхлэх", slides: "Слайд", learn: "Судлах", match: "Тааруулах", quiz: "Сорил", end: "Дүгнэлт", facts: "Баримт", mapg: "Газрын зураг", lab: "Лаб", studio: "Дүрслэл", case: "Кейс", mathg: "Тоо бод", ai: "AI шалгагч", sim: "Үзүүлэн", tools: "Багаж", earth: "Earth", web: "Цахим", career: "Мэргэжил" };
+  var EXN = { hook: "Таамаглал", build: "Мэдлэг бүтээх", match: "Тааруулах", quiz: "Сорил", concl: "Дүгнэлт", ai: "AI шалгагч", case: "Кейс" };
+  var SKN = { build: "Мэдлэг бүтээх", convert: "Хүснэгт", chart: "График", read: "График унших", explain: "Дүрслэх", concl: "Дүгнэлт", map: "Газрын зураг", math: "Тоо", ai: "Алдаа илрүүлэх", quiz: "Сорил", frame: "Бүтэцтэй хариулт", web: "Цахим" };
+  var WTN = { explain: "Графикийн дүрслэл", concl: "Дүгнэлт", web0: "Цахим судалгаа 1", web1: "Цахим судалгаа 2", news: "Мэдээ", earth: "Earth", ask: "Асуусан асуулт" };
+  var fsBase = function () { return "https://firestore.googleapis.com/v1/projects/" + ((window.GZFB_CONFIG || {}).projectId || "") + "/databases/(default)/documents"; };
+  var rows = [], pollT = 0, openSid = "";
+  var poll = function () {
+    clearTimeout(pollT);
+    pollT = setTimeout(poll, 10000);
+    if (!$("lvgw").open || !GZFB.state || !GZFB.state.user) return;
+    var cls = $("lvc").value;
+    GZFB.state.user.getIdToken().then(function (tk) {
+      return fetch(fsBase() + ":runQuery", { method: "POST", headers: { Authorization: "Bearer " + tk, "Content-Type": "application/json" }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "prog" }], where: { fieldFilter: { field: { fieldPath: "cls" }, op: "EQUAL", value: { stringValue: cls } } } } }) });
+    }).then(function (r) { return r.json(); }).then(function (a) {
+      if (cls !== $("lvc").value) return;
+      rows = (a || []).filter(function (x) { return x.document; }).map(function (x) {
+        var f = x.document.fields || {}, o = {};
+        try { o = JSON.parse((f.j || {}).stringValue || "{}"); } catch (e) {}
+        o.sid = decodeURIComponent(x.document.name.split("/").pop());
+        o.t = +((f.t || {}).integerValue || 0);
+        return o;
+      }).filter(function (o) { return o.lid; }).sort(function (a2, b2) { return (a2.no || 0) - (b2.no || 0); });
+      draw();
+    }).catch(function () {});
+  };
+  var ago = function (t) { var s2 = Math.round((Date.now() - t) / 1000); return s2 < 60 ? s2 + " сек" : Math.round(s2 / 60) + " мин"; };
+  var draw = function () {
+    var now = Date.now(), act = rows.filter(function (o) { return now - o.t < 90000; }).length;
+    $("lvgn").textContent = "(" + act + " идэвхтэй / " + rows.length + ")";
+    $("lvg").innerHTML = rows.length ? rows.map(function (o) {
+      var live = now - o.t < 90000, idle = (o.idle || 0) > 90;
+      return '<button data-sid="' + esc(o.sid) + '" style="text-align:left;font:13px/1.4 system-ui,sans-serif;border:2px solid ' + (live ? (idle ? "#f2a541" : "#2e7d32") : "#c9d3da") + ';border-radius:12px;padding:8px;background:' + (live ? "#fff" : "#f3f6f8") + ';cursor:pointer;color:#17324a">' +
+        "<b>№" + esc(o.no) + " " + esc(o.name || "Сурагч") + "</b><br>" +
+        '<span style="color:#5b7180">' + esc((SN[o.sec] || o.sec || "—")) + " · " + esc(String(o.lid).replace(/^g\d+_/, "№")) + "</span>" +
+        '<div style="height:6px;background:#e3ebf0;border-radius:4px;margin:5px 0;overflow:hidden"><div style="height:100%;width:' + Math.min(100, o.pct || 0) + '%;background:#1b7a8c"></div></div>' +
+        (o.pct || 0) + "% · " + (o.ex || []).length + " дасгал" + (o.lv ? " · гарсан " + o.lv : "") + "<br>" +
+        '<span style="color:' + (live ? (idle ? "#a86400" : "#2e7d32") : "#8a9aa5") + '">' + (live ? (idle ? "⏸ " + Math.round(o.idle / 60) + " мин идэвхгүй" : "🟢 ажиллаж байна") : "⚪ " + ago(o.t) + " өмнө") + "</span></button>";
+    }).join("") : '<p style="color:#5b7180;margin:0">Одоогоор мэдээлэл алга. Удирдлагатай хичээл эхлүүлэхэд сурагчид энд гарч ирнэ.</p>';
+    if (openSid) detail(openSid, true);
+  };
+  var detail = function (sid, refresh) {
+    var o = rows.filter(function (x) { return x.sid === sid; })[0];
+    if (!o) return;
+    openSid = sid;
+    var wt = Object.keys(o.wt || {}).map(function (k) { return [WTN[k] || k, o.wt[k]]; });
+    var sk = Object.keys(o.sk || {}).filter(function (k) { return SKN[k]; }).map(function (k) { return SKN[k] + " " + o.sk[k] + "%"; });
+    var ex = (o.ex || []).map(function (k) { return EXN[k] || k; });
+    var keepName = refresh && $("lvnm") ? $("lvnm").checked : false;
+    var d = $("lvd");
+    d.style.display = "flex";
+    d.innerHTML = '<div style="background:#fff;max-width:680px;width:100%;max-height:88vh;overflow:auto;border-radius:16px;padding:16px 18px;font:15px/1.5 system-ui,sans-serif;color:#17324a">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:19px">№' + esc(o.no) + " " + esc(o.name || "Сурагч") + '</b><button id="lvdx" class="lvx">✕</button></div>' +
+      '<p style="margin:4px 0;color:#5b7180">' + esc(o.title || o.lid) + " · одоо: <b>" + esc(SN[o.sec] || o.sec || "—") + "</b> · " + (o.pct || 0) + "% · " + ago(o.t) + " өмнө шинэчлэгдсэн</p>" +
+      "<p style=\"margin:8px 0 4px\"><b>✓ Хийсэн дасгал:</b> " + (ex.length ? esc(ex.join(", ")) : "—") + "</p>" +
+      "<p style=\"margin:4px 0\"><b>📊 Чадвар:</b> " + (sk.length ? esc(sk.join(" · ")) : "—") + "</p>" +
+      "<div style=\"margin:8px 0\"><b>✍️ Бичсэн хариулт:</b>" + (wt.length ? wt.map(function (r) { return '<div style="margin:6px 0;padding:8px 10px;background:#f3f8fa;border-radius:8px"><b style="color:#1b7a8c">' + esc(r[0]) + '</b><div style="white-space:pre-wrap">' + esc(r[1]) + "</div></div>"; }).join("") : " —") + "</div>" +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px;border-top:1px solid #e3ebf0;padding-top:10px">' +
+      '<label style="font-size:14px"><input type="checkbox" id="lvnm"' + (keepName ? " checked" : "") + "> нэрийг харуулах</label>" +
+      '<button id="lvsh" class="lvx" style="background:#1b7a8c;color:#fff">📣 Ангид жишээ болгон үзүүлэх</button>' +
+      '<button id="lvsx" class="lvx">✖ Жишээг хаах</button>' +
+      '<button id="lvop" class="lvx">▶ Самбар дээр нээх</button></div>' +
+      '<p style="font-size:13px;color:#5b7180;margin:6px 0 0">Жишээ нь бүх сурагчийн дэлгэцэд гарна. «Самбар дээр нээх» нь энэ хэсгийг таны дэлгэц/проектор дээр нээж, даалгаврыг ангид ажиллуулж үзүүлнэ.</p></div>';
+    $("lvdx").onclick = function () { openSid = ""; d.style.display = "none"; };
+    $("lvsh").onclick = function () {
+      var items = wt.slice();
+      if (ex.length) items.push(["Хийсэн дасгал", ex.join(", ")]);
+      if (sk.length) items.push(["Чадварын оноо", sk.join(" · ")]);
+      if (!items.length) items.push(["Явц", (o.pct || 0) + "%"]);
+      put({ show: { title: "Жишээ ажил" + ($("lvnm").checked ? ": " + (o.name || "№" + o.no) : ""), lid: o.lid, items: items } });
+    };
+    $("lvsx").onclick = function () { put({ show: null }); };
+    $("lvop").onclick = function () { window.open(base + "l/" + o.lid + ".html#" + (o.sec || "start"), "_blank"); };
+  };
   var btns = function () {
     $("lvb").innerHTML = SECS.map(function (s) { return '<button data-s="' + s[0] + '" class="' + (s[0] === sec ? "on" : "") + '">' + s[1] + "</button>"; }).join("");
   };
@@ -51,14 +127,14 @@
     cur = d;
     if (!d || !d.on) { $("lvst").textContent = "Одоогоор удирдлагатай хичээл алга."; return; }
     var s = (SECS.filter(function (x) { return x[0] === d.sec; })[0] || [0, d.sec])[1];
-    $("lvst").textContent = "🟢 " + $("lvc").value + " анги · " + (GZ.title ? GZ.title(d.lid) : d.lid) + " · " + (d.mode === "free" ? "чөлөөтэй" : "хэсэг: " + s) + (d.pause ? " · 👀 түгжээтэй" : "");
+    $("lvst").textContent = "🟢 " + $("lvc").value + " анги · " + (GZ.title ? GZ.title(d.lid) : d.lid) + " · " + (d.mode === "free" ? "чөлөөтэй" : "хэсэг: " + s) + (d.pause ? " · 👀 түгжээтэй" : "") + (d.show ? " · ⭐ жишээ үзүүлж байна" : "");
   };
   var watch = function () {
     if (unsub) unsub();
     unsub = GZFB.watchLive($("lvc").value, status);
   };
   var put = function (o) {
-    var d = Object.assign({ on: true, lid: $("lvl").value, sec: sec, mode: "led", pause: false }, cur && cur.on ? { mode: cur.mode, pause: cur.pause, lid: cur.lid, sec: cur.sec } : {}, o);
+    var d = Object.assign({ on: true, lid: $("lvl").value, sec: sec, mode: "led", pause: false, show: null }, cur && cur.on ? { mode: cur.mode, pause: cur.pause, lid: cur.lid, sec: cur.sec, show: cur.show || null } : {}, o);
     $("lvst").textContent = "Илгээж байна…";
     GZFB.setLive($("lvc").value, d).catch(function (e) { $("lvst").textContent = "⚠️ " + (e.message || e); });
   };
@@ -69,8 +145,10 @@
     anchor.insertBefore(box, anchor.firstChild);
     $("lvc").innerHTML = GZ.CLS.map(function (c) { return "<option>" + esc(c) + "</option>"; }).join("");
     try { var lc = localStorage.getItem("gz-live-cls"); if (lc) $("lvc").value = lc; } catch (e) {}
-    fill(); btns(); watch();
-    $("lvc").onchange = function () { try { localStorage.setItem("gz-live-cls", $("lvc").value); } catch (e) {} fill(); watch(); };
+    fill(); btns(); watch(); poll();
+    $("lvg").onclick = function (e) { var b = e.target.closest("button[data-sid]"); if (b) detail(b.dataset.sid); };
+    $("lvd").onclick = function (e) { if (e.target === $("lvd")) { openSid = ""; $("lvd").style.display = "none"; } };
+    $("lvc").onchange = function () { try { localStorage.setItem("gz-live-cls", $("lvc").value); } catch (e) {} rows = []; draw(); fill(); watch(); poll(); };
     $("lva").onchange = fill;
     $("lvb").onclick = function (e) {
       var b = e.target.closest("button"); if (!b) return;

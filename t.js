@@ -1472,7 +1472,37 @@ body{padding-bottom:110px}
   };
   const LVN = { start: "Эхлэх", slides: "Слайд", learn: "Судлах", match: "Тааруулах", quiz: "Сорил", gzopt: "⭐ Нэмэлт", end: "Дүгнэлт" };
   let lvLast = "";
+  const fsBase = () => "https://firestore.googleapis.com/v1/projects/" + ((window.GZFB_CONFIG || {}).projectId || "") + "/databases/(default)/documents";
+  let lvCur = null, pgLast = "", pgAt = 0;
+  const progPut = () => __async(null, null, function* () {
+    try {
+      if (!ME || OTHER || !lvCur || !lvCur.on || !window.GZFB || !GZFB.state || !GZFB.state.sid || !GZFB.state.user) return;
+      let sec = "";
+      try { sec = typeof curSec === "function" ? curSec() : ""; } catch (_) {}
+      const o = { cls: ME.cls, no: ME.no, name: ME.name || "", lid, title: (document.querySelector("header h1") || {}).textContent || lid, sec, pct: L.pct || 0, seen: (L.seen || []).length, ex: Object.keys(L.ex || {}).filter((k) => L.ex[k]), sk: L.sk || {}, wt: L.wt || {}, idle: Math.round((Date.now() - (typeof lastAct === "number" ? lastAct : Date.now())) / 1e3), lv: L.lv || 0 };
+      const js = JSON.stringify(o);
+      if (js === pgLast && Date.now() - pgAt < 6e4) return;
+      pgLast = js; pgAt = Date.now();
+      const tk = yield GZFB.state.user.getIdToken();
+      yield fetch(fsBase() + "/prog/" + encodeURIComponent(GZFB.state.sid), { method: "PATCH", headers: { Authorization: "Bearer " + tk, "Content-Type": "application/json" }, body: JSON.stringify({ fields: { cls: { stringValue: ME.cls }, t: { integerValue: String(Date.now()) }, j: { stringValue: js.slice(0, 9e3) } } }) });
+    } catch (_) {}
+  });
+  setInterval(() => { progPut(); }, 2e4);
+  const showEx = (d) => {
+    const old = document.getElementById("gzlvx");
+    if (old) old.remove();
+    if (!d || !d.on || !d.show) return;
+    const x = document.createElement("div");
+    x.id = "gzlvx";
+    x.style.cssText = "position:fixed;inset:0;z-index:9400;background:rgba(14,40,60,.72);display:flex;align-items:center;justify-content:center;padding:18px";
+    const it = (d.show.items || []).map((r) => `<div style="margin:8px 0;padding:10px 12px;border-radius:10px;background:#f3f8fa"><b style="color:#1b7a8c">${esc2(r[0])}</b><div style="margin-top:4px;white-space:pre-wrap">${esc2(r[1])}</div></div>`).join("");
+    x.innerHTML = `<div style="background:#fff;max-width:720px;width:100%;max-height:86vh;overflow:auto;border-radius:18px;padding:18px 20px;font:16px/1.5 system-ui,sans-serif;color:#17324a;box-shadow:0 16px 48px rgba(0,0,0,.35)"><div style="font:800 20px system-ui,sans-serif;margin-bottom:6px">⭐ ${esc2(d.show.title || "Жишээ ажил")}</div><div style="color:#5b7180;font-size:14px;margin-bottom:8px">Багш жишээ болгон үзүүлж байна. Анхааралтай хараарай.</div>${it}</div>`;
+    document.body.appendChild(x);
+  };
   const liveApply = (d) => {
+    lvCur = d;
+    try { showEx(d); } catch (_) {}
+    if (d && d.on) setTimeout(() => { progPut(); }, 1500);
     ["gzlvb", "gzlvp"].forEach((x) => { const e = document.getElementById(x); if (e) e.remove(); });
     window.__gzStay = !!(d && d.on && d.mode !== "free" && d.lid === lid);
     clearTimeout(window.__gzBack);
