@@ -1467,6 +1467,74 @@ body{padding-bottom:110px}
       }, 50);
     }
   });
+  const liveOk = () => {
+    try { return !!lid && sessionStorage.getItem("gz-live-ok-" + lid) === "1"; } catch (_) { return false; }
+  };
+  const LVN = { start: "Эхлэх", slides: "Слайд", learn: "Судлах", match: "Тааруулах", quiz: "Сорил", gzopt: "⭐ Нэмэлт", end: "Дүгнэлт" };
+  let lvLast = "";
+  const liveApply = (d) => {
+    ["gzlvb", "gzlvp"].forEach((x) => { const e = document.getElementById(x); if (e) e.remove(); });
+    $$("main section[id]").forEach((x) => { x.inert = false; x.style.opacity = ""; x.style.filter = ""; });
+    if (!d || !d.on) { lvLast = ""; return; }
+    const ban = (html, bg) => {
+      const b = document.createElement("div");
+      b.id = "gzlvb";
+      b.style.cssText = `position:sticky;top:0;z-index:175;background:${bg};color:#fff;font:700 16px system-ui,sans-serif;padding:10px 14px;text-align:center`;
+      b.innerHTML = html;
+      document.body.insertBefore(b, document.body.firstChild);
+    };
+    if (d.pause) {
+      const p = document.createElement("div");
+      p.id = "gzlvp";
+      p.style.cssText = "position:fixed;inset:0;z-index:9500;background:#0e4a6b;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;font:800 34px/1.4 system-ui,sans-serif;padding:24px";
+      p.innerHTML = '<div><div style="font-size:80px">👀</div>Багш руу хараарай<div style="font:400 18px system-ui,sans-serif;margin-top:8px">Багш тайлбарлаж байна. Удахгүй үргэлжилнэ.</div></div>';
+      document.body.appendChild(p);
+    }
+    if (d.lid !== lid) {
+      let t2 = d.lid;
+      try { t2 = "№" + d.lid.split("_")[1] + " · " + GZ.title(d.lid); } catch (_) {}
+      ban(`👩‍🏫 Багш одоо «${esc2(t2)}» хичээлийг удирдаж байна → <a id="gzlvgo" href="../l/${esc2(d.lid)}.html" style="color:#ffd84a">Нэгдэх</a>`, "#1b7a8c");
+      const a = document.getElementById("gzlvgo");
+      if (a) a.onclick = () => { try { sessionStorage.setItem("gz-live-ok-" + d.lid, "1"); } catch (_) {} };
+      return;
+    }
+    try { sessionStorage.setItem("gz-live-ok-" + lid, "1"); } catch (_) {}
+    if (document.getElementById("gzlock") && !sessionStorage.getItem("gz-live-rl-" + lid)) {
+      try { sessionStorage.setItem("gz-live-rl-" + lid, "1"); } catch (_) {}
+      location.reload();
+      return;
+    }
+    if (d.mode === "free") { ban("👩‍🏫 Багшийн удирдлагатай хичээл · одоо <b>чөлөөтэй</b> ажиллана", "#2e7d32"); return; }
+    ban(`👩‍🏫 Багш удирдаж байна · одоо: <b>${esc2(LVN[d.sec] || d.sec)}</b>`, "#1b7a8c");
+    const ord = ["start", "slides", "learn", "match", "quiz", "gzopt", "end"], ci = Math.max(0, ord.indexOf(d.sec));
+    const opt = document.getElementById("gzopt");
+    $$("main section[id]").forEach((x) => {
+      const inOpt = opt && opt.contains(x), k = inOpt ? ord.indexOf("gzopt") : ord.indexOf(x.id);
+      if (k > ci) { x.inert = true; x.style.opacity = ".3"; x.style.filter = "grayscale(1)"; }
+    });
+    if (opt) opt.open = ci >= ord.indexOf("gzopt") && d.sec === "gzopt" ? true : opt.open;
+    const key = d.lid + "|" + d.sec;
+    if (key !== lvLast) {
+      lvLast = key;
+      const tg = document.getElementById(d.sec);
+      if (tg) setTimeout(() => tg.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
+    }
+  };
+  const gzLive = () => __async(null, null, function* () {
+    if (!lid || !window.GZFB || !GZFB.on || !GZFB.watchLive) return;
+    const s = yield GZ.cur();
+    if (!s || !s.cls || /^[GT]/.test(s.id)) return;
+    let n = 0;
+    while (!(GZFB.state && GZFB.state.sid) && n++ < 40) yield new Promise((r) => setTimeout(r, 1500));
+    if (!(GZFB.state && GZFB.state.sid)) return;
+    GZFB.watchLive(s.cls, liveApply);
+  });
+  try {
+    const st0 = document.createElement("style");
+    st0.textContent = "@media (pointer:coarse){main nav a{padding:10px 14px!important;font-size:16px!important}main button,main select,main input{min-height:42px}main select{font-size:16px}}";
+    document.head.appendChild(st0);
+  } catch (_) {}
+  setTimeout(() => { gzLive().catch(() => {}); }, 800);
   const lockScr = (h, after) => {
     var _a;
     (_a = document.getElementById("gzlock")) == null ? void 0 : _a.remove();
@@ -1482,7 +1550,7 @@ body{padding-bottom:110px}
   const H = (t) => `<h2 style="margin:8px 0;font-size:24px;color:#fff">${t}</h2>`, Pp = (t) => `<p style="font-weight:400;color:#fff">${t}</p>`;
   const Btn = (href, t) => `<p><a href="${href}" style="display:inline-block;background:#ffd84a;color:#0e4a6b;padding:12px 18px;border-radius:999px;text-decoration:none;font-weight:800">${t}</a></p>`;
   const esc2 = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  if (lid && !GZ.isOpen(lid)) {
+  if (lid && !GZ.isOpen(lid) && !liveOk()) {
     lockScr(H(`Энэ хичээл ${GZ.openStr(lid)}-нд нээгдэнэ`) + Pp("Хичээл бүр танай ангийн хичээлийн хуваарийн дагуу, хичээл эхлэхээс 20 минутын өмнө нээгдэнэ (eclass хуваарь).") + Btn("../index.html", "← Нүүр хуудас"));
   } else {
     draw2();
@@ -1520,7 +1588,7 @@ body{padding-bottom:110px}
         b.innerHTML = '👩‍🏫 Туршилт · бүртгэгдэхгүй · санал: ⚠️ · <a href="../index.html" style="color:#ffd84a">← Багш</a>';
         document.body.insertBefore(b, document.body.firstChild);
       }, 300);
-      if (ME && ME.k !== "t" && ME.k !== "g" && !GZ.avail(P, lid)) {
+      if (ME && ME.k !== "t" && ME.k !== "g" && !GZ.avail(P, lid) && !liveOk()) {
         const nx = GZ.nextL(P, ME.g), sq = GZ.seq(lid);
         lockScr(
           H("Эхлээд өмнөх хичээлээ дуусгана") + Pp(`Хичээлүүд дарааллаараа нээгдэнэ. Одоо үзэх хичээл: <b>${nx ? "№" + nx.split("_")[1] + " · " + esc2(GZ.title(nx)) : "—"}</b>`) + (nx ? Btn("../l/" + nx + ".html", "Тэр хичээл рүү →") : Btn("../index.html", "← Нүүр хуудас")) + `<details style="margin-top:18px;font-weight:400"><summary style="cursor:pointer">Багш нээх</summary><p style="color:#fff">Багшийн кодоор энэ хичээл хүртэлх бүх хичээлийг дарааллаас үл хамааран нээнэ (жишээ нь өөр лаптоп дээр үзсэн бол).</p><input type="password" id="gztc" placeholder="Багшийн код" autocomplete="off" style="padding:10px;border-radius:8px;border:0;font-size:16px"> <button id="gztb" style="padding:10px 14px;border-radius:8px;border:0;font-weight:700">Нээх</button><p id="gztm" style="color:#fff"></p></details>`,
