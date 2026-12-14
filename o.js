@@ -192,7 +192,7 @@ if (!window.gzTextOk) window.gzTextOk = function(t, o) {
     U = null; TP = null;
     var cats = Object.keys(D.cats).map(function (c) { var v = S.sk[D.cats[c]]; return '<div class="sk"><span>' + esc(D.cats[c]) + '</span><div class="bar"><i style="width:' + (v || 0) + '%"></i></div><b>' + (v == null ? "—" : v + "%") + "</b></div>"; }).join("");
     var cm = D.cmd.filter(function (c) { return S.sk[c[0]] != null; }).map(function (c) { var v = S.sk[c[0]]; return '<span class="chip ' + (v >= 75 ? "hi" : v < 50 ? "lo" : "") + '">' + esc(c[0]) + " " + v + "%</span>"; }).join("");
-    app.innerHTML = '<header class="hd"><a href="index.html" class="back">← Нүүр</a><h1>🏅 Олимпиадын бэлтгэл</h1><p>10–12-р анги · сонгон хичээл · ' + esc(ME.cls || "") + (ME.no ? " №" + esc(ME.no) : "") + '</p></header>' +
+    app.innerHTML = '<header class="hd"><a href="index.html" class="back">← Нүүр</a><h1>🏅 Олимпиадын бэлтгэл</h1><p>Сонгон олимпиадын бэлтгэл · ' + esc(ME.cls || "") + (ME.no ? " №" + esc(ME.no) : "") + '</p></header>' +
       '<section><h2>Миний чадвар</h2><p class="mut">Даалгавар бүрийн дараа шинэчлэгдэнэ. 📈 өсөлт, 📉 бууралтыг мэдэгдэнэ.</p><div class="sks">' + cats + "</div>" + (cm ? '<h3>Танин мэдэхүйн үйл</h3><div class="chips">' + cm + "</div>" : "") + "</section>" +
       '<section><h2>Бэлтгэлийн хэсгүүд</h2><div class="cards">' + D.units.map(function (u) {
         var p = unitPct(u), st = S.u[u.id] || {};
@@ -545,16 +545,42 @@ if (!window.gzTextOk) window.gzTextOk = function(t, o) {
     w();
   };
 
+  /* ---------- нэвтрэх зөвшөөрөл (багшид хүсэлт) ---------- */
+  var gate = function (s, enter) {
+    var KQ = "gzo-req-" + s.id, polling = 0;
+    var view = function (h) { app.innerHTML = '<header class="hd"><a href="index.html" class="back">← Нүүр</a><h1>🏅 Олимпиадын бэлтгэл</h1><p>Сонгон олимпиадын бэлтгэл · ' + esc(s.cls) + " №" + esc(s.no) + "</p></header>" + '<section class="gate">' + h + "</section>"; };
+    var check = function (first) {
+      if (!window.GZN) { view("<p>Ачааллаж чадсангүй. Хуудсаа дахин ачаална уу.</p>"); return; }
+      GZN.olymp().then(function (o) {
+        if (o.ok[s.id]) { clearInterval(polling); if (!first) toast("🎉 Багш таныг зөвшөөрлөө!"); return enter(); }
+        var req = 0; try { req = +localStorage.getItem(KQ) || 0; } catch (e) {}
+        if (o.no[s.id] && o.no[s.id] >= req && req) { view('<div style="font-size:54px">🙅</div><h2>Хүсэлтийг багш одоогоор зөвшөөрөөгүй байна</h2><p>Багштайгаа ярилцаад дахин хүсэлт илгээж болно.</p><textarea id="orq" rows="3" placeholder="Яагаад оролцохыг хүсэж байна вэ? (заавал биш)"></textarea><div class="row" style="justify-content:center"><button id="orb" class="rdy">📨 Дахин хүсэлт илгээх</button></div>'); return; }
+        if (req) { view('<div style="font-size:54px">⏳</div><h2>Хүсэлт илгээгдсэн</h2><p>Багш зөвшөөрөхийг хүлээж байна. Зөвшөөрөгдмөгц энэ хуудас автоматаар нээгдэнэ.</p><p class="mut">Илгээсэн: ' + new Date(req).toLocaleString("mn-MN") + "</p>"); if (!polling) polling = setInterval(function () { check(false); }, 20000); return; }
+        view('<div style="font-size:54px">🏅</div><h2>Олимпиадын бэлтгэлд нэгдэх үү?</h2><p>Энэ хэсэгт <b>багшийн зөвшөөрлөөр</b> орно. Хүсэлтээ илгээгээрэй.</p><textarea id="orq" rows="3" placeholder="Яагаад оролцохыг хүсэж байна вэ? (заавал биш)"></textarea><div class="row" style="justify-content:center"><button id="orb" class="rdy">📨 Багшид хүсэлт илгээх</button></div>');
+      }, function () { view('<p>Багшийн зөвшөөрлийг шалгаж чадсангүй. Интернэтээ шалгаад хуудсаа дахин ачаална уу.</p><div class="row" style="justify-content:center"><button onclick="location.reload()">↻ Дахин ачаалах</button></div>'); });
+    };
+    app.addEventListener("click", function (e) {
+      if (!e.target.closest || !e.target.closest("#orb")) return;
+      var t = ($("#orq") || {}).value || "";
+      ME = s; e.target.disabled = true;
+      send("Олимпиадын хүсэлт", "Олимпиадын бэлтгэлд нэгдэх", s.cls + " №" + s.no, t.trim()).then(function (ok) {
+        if (ok) { try { localStorage.setItem(KQ, String(Date.now())); } catch (e2) {} check(true); } else e.target.disabled = false;
+      });
+    });
+    view('<p class="mut">Багшийн зөвшөөрлийг шалгаж байна…</p>');
+    check(true);
+  };
+
   /* ---------- эхлэл ---------- */
   var start = function () {
     if (typeof GZ === "undefined" || !GZ.cur) { app.innerHTML = '<section><p>Ачааллаж чадсангүй. Хуудсаа дахин ачаална уу.</p></section>'; return; }
     GZ.cur().then(function (s) {
       if (!s) { app.innerHTML = '<section class="gate"><h2>🏅 Олимпиадын бэлтгэл</h2><p>Эхлээд нэвтэрнэ үү (QR карт эсвэл регистр).</p><a class="btn" href="index.html">Нэвтрэх →</a></section>'; return; }
       ME = s;
-      var g = +(s.g || String(s.cls || "").replace(/\D/g, "")) || 0, teacher = /^T/.test(s.id);
-      if (!teacher && g < 10) { app.innerHTML = '<section class="gate"><h2>🏅 Олимпиадын бэлтгэл</h2><p>Энэ хэсэг <b>10–12-р ангийн</b> сонгон олимпиадын бэлтгэлд зориулагдсан.</p><a class="btn" href="index.html">← Нүүр</a></section>'; return; }
-      load(); route(); gzLive();
-      if (teacher) toast("👩‍🏫 Багшийн горим: туршиж үзэх боломжтой, илгээгдэхгүй.");
+      var teacher = /^T/.test(s.id);
+      var enter = function () { load(); route(); gzLive(); if (teacher) toast("👩‍🏫 Багшийн горим: туршиж үзэх боломжтой, илгээгдэхгүй."); };
+      if (teacher) return enter();
+      gate(s, enter);
     });
   };
   window.GZOL = { route: route, liveApply: liveApply, leave: function () { leave(); }, state: function () { return S; } };

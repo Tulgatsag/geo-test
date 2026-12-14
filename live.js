@@ -84,13 +84,19 @@
     }).catch(function () {});
   };
   var ago = function (t) { var s2 = Math.round((Date.now() - t) / 1000); return s2 < 60 ? s2 + " сек" : Math.round(s2 / 60) + " мин"; };
+  var NMC = {};
+  var nm = function (o) {
+    if (o.name) return o.name;
+    if (NMC[o.sid] == null && window.GZN) { NMC[o.sid] = ""; GZN.nameOf(o.sid).then(function (n) { if (n) { NMC[o.sid] = n; draw(); } }); }
+    return NMC[o.sid] || "Сурагч";
+  };
   var draw = function () {
     var now = Date.now(), act = rows.filter(function (o) { return now - o.t < 90000; }).length;
     $("lvgn").textContent = "(" + act + " идэвхтэй / " + rows.length + ")";
     $("lvg").innerHTML = rows.length ? rows.map(function (o) {
       var live = now - o.t < 90000, idle = (o.idle || 0) > 90;
       return '<button data-sid="' + esc(o.sid) + '" style="text-align:left;font:13px/1.4 system-ui,sans-serif;border:2px solid ' + (live ? (idle ? "#f2a541" : "#2e7d32") : "#c9d3da") + ';border-radius:12px;padding:8px;background:' + (live ? "#fff" : "#f3f6f8") + ';cursor:pointer;color:#17324a">' +
-        "<b>№" + esc(o.no) + " " + esc(o.name || "Сурагч") + "</b><br>" +
+        "<b>№" + esc(o.no) + " " + esc(nm(o)) + "</b><br>" +
         '<span style="color:#5b7180">' + esc((SN[o.sec] || o.sec || "—")) + " · " + esc(isO(o.lid) ? "🏅 олимпиад" : String(o.lid).replace(/^g\d+_/, "№")) + "</span>" +
         '<div style="height:6px;background:#e3ebf0;border-radius:4px;margin:5px 0;overflow:hidden"><div style="height:100%;width:' + Math.min(100, o.pct || 0) + '%;background:#1b7a8c"></div></div>' +
         (o.pct || 0) + "% · " + (o.ex || []).length + " дасгал" + (o.lv ? " · гарсан " + o.lv : "") + "<br>" +
@@ -109,7 +115,7 @@
     var d = $("lvd");
     d.style.display = "flex";
     d.innerHTML = '<div style="background:#fff;max-width:680px;width:100%;max-height:88vh;overflow:auto;border-radius:16px;padding:16px 18px;font:15px/1.5 system-ui,sans-serif;color:#17324a">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:19px">№' + esc(o.no) + " " + esc(o.name || "Сурагч") + '</b><button id="lvdx" class="lvx">✕</button></div>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:19px">№' + esc(o.no) + " " + esc(nm(o)) + '</b><button id="lvdx" class="lvx">✕</button></div>' +
       '<p style="margin:4px 0;color:#5b7180">' + esc(o.title || o.lid) + " · одоо: <b>" + esc(SN[o.sec] || o.sec || "—") + "</b> · " + (o.pct || 0) + "% · " + ago(o.t) + " өмнө шинэчлэгдсэн</p>" +
       "<p style=\"margin:8px 0 4px\"><b>✓ Хийсэн дасгал:</b> " + (ex.length ? esc(ex.join(", ")) : "—") + "</p>" +
       "<p style=\"margin:4px 0\"><b>📊 Чадвар:</b> " + (sk.length ? esc(sk.join(" · ")) : "—") + "</p>" +
@@ -126,7 +132,7 @@
       if (ex.length) items.push(["Хийсэн дасгал", ex.join(", ")]);
       if (sk.length) items.push(["Чадварын оноо", sk.join(" · ")]);
       if (!items.length) items.push(["Явц", (o.pct || 0) + "%"]);
-      put({ show: { title: "Жишээ ажил" + ($("lvnm").checked ? ": " + (o.name || "№" + o.no) : ""), lid: o.lid, items: items } });
+      put({ show: { title: "Жишээ ажил" + ($("lvnm").checked ? ": " + (nm(o) || "№" + o.no) : ""), lid: o.lid, items: items } });
     };
     $("lvsx").onclick = function () { put({ show: null }); };
     $("lvop").onclick = function () { window.open(isO(o.lid) ? urlOf(o.lid) : urlOf(o.lid, o.sec || "start"), "_blank"); };
