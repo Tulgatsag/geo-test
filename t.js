@@ -158,11 +158,11 @@
       }, 50);
     });
   }, draw2 = function() {
-    const pc = percent(), ok = isDone(), sn = SECS.filter((s) => L.seen.includes(s)).length;
-    const msg = OTHER ? `<p class="m">Энэ таны ангийн хичээл биш тул явц тоологдохгүй. <a href="../index.html">Өөрийн хичээл рүү →</a></p>` : !ME ? `<p class="m">Нэвтрээгүй тул явц хадгалагдахгүй. <a href="../index.html">Нүүр хуудаснаас нэвтэрнэ үү →</a></p>` : ok ? `<p class="m">✓ ${ME.name ? ME.name + ", энэ" : "Энэ"} хичээл дууслаа${NS() ? " · багшид " + (L.sn || 1) + " удаа илгээсэн" + ((L.sn || 1) < 3 ? ` · <a href="#" id="gzsendq">🔁 Сайжруулж дахин илгээх (${3 - (L.sn || 1)} үлдсэн)</a>` : " (дээд тал нь 3)") : ""}. <a class="go" href="${NEXT}">Дараагийн хичээл →</a> · <a href="../index.html">Нүүр хуудас</a></p>` : base() && NS() ? `<p class="m" style="font-size:16px">${core() >= 90 ? "✓ Бүх хэсэг, дасгал дууслаа." : `Гүйцэтгэл ${Math.round(core())}% — илгээж болно, гэхдээ дутуу хэсгээ хийвэл оноо өснө.`} <a class="go" id="gzsendq" href="#">📨 Хичээл дуусгаж багшид илгээх</a></p>` : NS() && ME && !OTHER ? `<p class="m" style="font-weight:400">📨 Хичээлээ <b>90%</b>-иас дээш гүйцэтгэсний дараа багшид илгээх товч гарна (одоо ${Math.round(core())}%).</p>` : "";
+    const pc = percent(), ok = isDone(), sn = CSEC.filter((s) => L.seen.includes(s)).length;
+    const msg = OTHER ? `<p class="m">Энэ таны ангийн хичээл биш тул явц тоологдохгүй. <a href="../index.html">Өөрийн хичээл рүү →</a></p>` : !ME ? `<p class="m">Нэвтрээгүй тул явц хадгалагдахгүй. <a href="../index.html">Нүүр хуудаснаас нэвтэрнэ үү →</a></p>` : ok ? `<p class="m">✓ ${ME.name ? ME.name + ", энэ" : "Энэ"} хичээл дууслаа${NS() ? " · багшид " + (L.sn || 1) + " удаа илгээсэн" + ((L.sn || 1) < 3 ? ` · <a href="#" id="gzsendq">🔁 Сайжруулж дахин илгээх (${3 - (L.sn || 1)} үлдсэн)</a>` : " (дээд тал нь 3)") : ""}. <a class="go" href="${NEXT}">Дараагийн хичээл →</a> · <a href="../index.html">Нүүр хуудас</a></p>` : base() && NS() ? `<p class="m" style="font-size:16px">${core() >= 90 ? "✓ Бүх хэсэг, дасгал дууслаа." : `⚠️ Гүйцэтгэл ${Math.round(core())}% — илгээж болно. Дутуу: ${missTxt()}. Хийвэл оноо тань өснө.`} <a class="go" id="gzsendq" href="#">📨 Хичээл дуусгаж багшид илгээх</a></p>` : NS() && ME && !OTHER ? `<p class="m" style="font-weight:400">📨 Хичээлээ <b>50%</b>-иас дээш гүйцэтгэсний дараа багшид илгээх товч гарна (одоо ${Math.round(core())}%).</p>` : "";
     const tx = ME && P && GZ.xpTotal ? GZ.xpTotal(P) : null, lv = tx != null ? GZ.level(tx) : null;
     const xtra = ME && !OTHER && !ok && !base() && (L.as || 0) > 600 ? `<p class="m" style="font-weight:500">👉 Дараагийн алхам: <a href="#${nextTask()[0]}">${nextTask()[1]} →</a></p>` : "";
-    bar.innerHTML = msg + xtra + `<div class="r"><a class="c keep" id="gztg" href="#" title="Хэсгүүдийг харуулах/нуух">${bar.classList.contains("min") ? "☰" : "▾ Хураах"}</a>${ME && NS() && !OTHER && (!ok || (L.sn || 1) < 3) ? `<a class="c keep snd" id="gzsnd" href="#">${ok ? '🔁<span class="lt"> Дахин</span> илгээх' : '📨<span class="lt"> Багшид илгээх</span><span class="st"> Илгээх</span>'}</a>` : ""}<span class="c" id="gztmr" title="Идэвхтэй ажилласан хугацаа">⏱ ${mmss(L.as || 0)}</span>${lv ? `<a class="gzxp" href="../index.html#me" title="${lv.name}">${lv.icon} ${tx} XP</a>` : ""}<span class="p c keep" style="background:none">${pc}%</span><a class="c ${sn === SECS.length ? "ok" : ""}" href="#${SECS.find((s) => !L.seen.includes(s)) || "start"}">Үзсэн ${sn}/${SECS.length}</a>` + EX.map((e) => `<a class="c ${L.ex[e[0]] ? "ok" : ""}" href="#${e[2]}">${L.ex[e[0]] ? "✓ " : ""}${e[1]}</a>`).join("") + (ME && NS() && !OTHER ? `<a class="c ${L.hw ? "ok" : ""}" href="#gzhw">🏠 Гэрийн даалгавар${L.hw ? " ✓ илгээсэн" : ""}</a>` : "") + (ME ? `<a class="c" id="gzbug" href="#" title="Сайт ашиглахад гарсан хүндрэлээ багшид мэдэгдэх">⚠️ Хүндрэл</a>` : "") + (ME && !OTHER && !ok ? `<a class="c keep" id="gzpz" href="#" title="Явцаа хадгалаад дараа (өөр төхөөрөмж дээр ч) үргэлжлүүлнэ" style="background:#ffd84a;color:#0e4a6b;font-weight:800">⏸<span class="lt"> Түр зогсоох</span></a>` : "") + "</div>";
+    bar.innerHTML = msg + xtra + `<div class="r"><a class="c keep" id="gztg" href="#" title="Хэсгүүдийг харуулах/нуух">${bar.classList.contains("min") ? "☰" : "▾ Хураах"}</a>${ME && NS() && !OTHER && (!ok || (L.sn || 1) < 3) ? `<a class="c keep snd" id="gzsnd" href="#">${ok ? '🔁<span class="lt"> Дахин</span> илгээх' : '📨<span class="lt"> Багшид илгээх</span><span class="st"> Илгээх</span>'}</a>` : ""}<span class="c" id="gztmr" title="Идэвхтэй ажилласан хугацаа">⏱ ${mmss(L.as || 0)}</span>${lv ? `<a class="gzxp" href="../index.html#me" title="${lv.name}">${lv.icon} ${tx} XP</a>` : ""}<span class="p c keep" style="background:none">${pc}%</span><a class="c ${sn === CSEC.length ? "ok" : ""}" href="#${CSEC.find((s) => !L.seen.includes(s)) || "start"}">Үзсэн ${sn}/${CSEC.length}</a>` + EX.map((e) => `<a class="c ${L.ex[e[0]] ? "ok" : ""}" href="#${e[2]}">${L.ex[e[0]] ? "✓ " : ""}${e[1]}</a>`).join("") + (ME && NS() && !OTHER ? `<a class="c ${L.hw ? "ok" : ""}" href="#gzhw">🏠 Гэрийн даалгавар${L.hw ? " ✓ илгээсэн" : ""}</a>` : "") + (ME ? `<a class="c" id="gzbug" href="#" title="Сайт ашиглахад гарсан хүндрэлээ багшид мэдэгдэх">⚠️ Хүндрэл</a>` : "") + (ME && !OTHER && !ok ? `<a class="c keep" id="gzpz" href="#" title="Явцаа хадгалаад дараа (өөр төхөөрөмж дээр ч) үргэлжлүүлнэ" style="background:#ffd84a;color:#0e4a6b;font-weight:800">⏸<span class="lt"> Түр зогсоох</span></a>` : "") + "</div>";
   }, upd2 = function() {
     if (document.getElementById("gzlock")) return;
     try {
@@ -580,12 +580,13 @@
     const c = document.createElement("div");
     c.id = "gzsq";
     c.style.cssText = "position:fixed;inset:0;z-index:260;background:rgba(10,30,45,.6);display:flex;align-items:center;justify-content:center;padding:16px";
-    const pc = Math.round(core()), miss = SECS.filter((x) => !L.seen.includes(x)).length, mex = EX.filter((e) => !L.ex[e[0]]).map((e) => e[1]);
+    const pc = Math.round(core()), miss = CSEC.filter((x) => !L.seen.includes(x)).length, mex = EX.filter((e) => !L.ex[e[0]]).map((e) => e[1]);
     const usv = SAVES().filter((x) => !x.done).map((x) => x.nm);
     c.innerHTML = `<div style="background:#fff;max-width:460px;border-radius:18px;padding:18px;font:16px/1.5 system-ui,sans-serif;color:#17324a"><h3 style="margin:0 0 8px">📨 Хичээлээ багшид илгээх үү? <span style="font-size:14px;color:#5b7180">(${(L.sn || 0) + 1}/3 дахь илгээлт)</span></h3>${L.sn ? '<p style="margin:4px 0;font-size:15px">🔁 Та дасгалаа сайжруулсан бол дахин илгээж болно — багш <b>хамгийн өндөр</b> үр дүнг тооцно.</p>' : ""}
  <p style="margin:6px 0">Таны гүйцэтгэл: <b style="font-size:20px">${pc}%</b></p>
  <p style="background:#fff6cc;border-radius:10px;padding:8px 10px;margin:8px 0">⚠️ <b>Санамж:</b> энэ хичээлийн гүйцэтгэл нь таны <b>явцын идэвх, хандлага</b>, <b>явцын оноо</b> болж багшийн дүнд орно. Илгээсний дараа хичээл дууссанд тооцогдоно.</p>
- ${pc < 90 ? `<p style="margin:6px 0;color:#8a5a00">Дутуу: ${miss ? miss + " хэсэг уншаагүй" : ""}${miss && mex.length ? ", " : ""}${mex.length ? "даалгавар — " + mex.slice(0, 5).join(", ") : ""}. Хийж дуусгавал оноо тань өснө.</p>` : ""}
+ ${pc < 90 ? `<p style="margin:6px 0;color:#8a5a00;background:#fff3e0;border-radius:10px;padding:8px 10px">⚠️ <b>Та хичээлийн ${pc}%-ийг хийсэн.</b> Дутуу: ${missTxt()}. Одоо илгээж болно, гэхдээ дутууг хийж байгаад илгээвэл оноо тань өндөр гарна.</p>` : ""}
+ ${skPanel()}
  ${usv.length ? `<p style="margin:6px 0;color:#c62828">💾 Хадгалаагүй: ${usv.map(escS).join(", ")}. Эхлээд «Хадгалах» товчоор хадгалбал багшид хамт очно.</p>` : ""}
  <label style="display:flex;gap:8px;align-items:flex-start;margin:10px 0"><input type="checkbox" class="agree" style="width:22px;height:22px;margin-top:2px"> <span>Би өөрийн гүйцэтгэлийг шалгасан бөгөөд <b>өөрийн зөвшөөрлөөр</b> илгээж байна.</span></label>
  <p style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0"><span class="sw2" style="opacity:.4;pointer-events:none">${sendA("✓ Тийм, илгээе →", "go")}</span><button class="no" style="font:inherit;font-weight:800;border:0;border-radius:999px;padding:10px 16px;background:#e3ebf0;cursor:pointer">${pc < 90 ? "Үгүй, дутууг хийе" : "Болих"}</button></p></div>`;
@@ -730,6 +731,12 @@ body{padding-bottom:110px}
   };
   const NS = () => GZ.hasForm() && !!ME;
   const CORE = ["start", "slides", "learn", "match", "quiz", "end"], CSEC = SECS.filter((x) => CORE.includes(x));
+  const missTxt = () => {
+    const nm = (s) => "«" + (((document.querySelector(`nav a[href="#${s}"]`) || {}).textContent) || s) + "» хэсэг";
+    const a = CSEC.filter((s) => !L.seen.includes(s)).map(nm), b = EX.filter((e) => !L.ex[e[0]]).map((e) => e[1]);
+    const all = a.concat(b);
+    return all.length ? all.slice(0, 5).join(", ") + (all.length > 5 ? " …" : "") : "алга";
+  };
   const core = () => {
     const t = CSEC.length + EX.length;
     return t ? (CSEC.filter((s) => L.seen.includes(s)).length + EX.filter((e) => L.ex[e[0]]).length) / t * 100 : 100;
@@ -747,7 +754,7 @@ body{padding-bottom:110px}
     });
   } catch (_) {
   }
-  const base = () => core() >= 90;
+  const base = () => core() >= 50;
   const isDone = () => base() && (!NS() || !!L.sent);
   const percent = () => {
     const t = CSEC.length + EX.length + (NS() ? 1 : 0), d = CSEC.filter((s) => L.seen.includes(s)).length + EX.filter((e) => L.ex[e[0]]).length + (NS() && L.sent && base() ? 1 : 0);
@@ -773,7 +780,7 @@ body{padding-bottom:110px}
     if (w.explain) a.push("Графикийн тайлбар: " + w.explain);
     if (w.concl) a.push("Дүгнэлт: " + w.concl);
     const SN = { build: "Бүтээх", convert: "Хувиргах", chart: "График", read: "Унших", explain: "Тайлбар", concl: "Дүгнэлт", map: "Зураг", math: "Тоо", ai: "AI", quiz: "Сорил" };
-    const sk = Object.entries(L.sk || {}).filter((x2) => SN[x2[0]]).map((x2) => SN[x2[0]] + " " + x2[1]);
+    const sk = Object.entries(L.sk || {}).filter((x2) => SN[x2[0]]).map((x2) => { let ar = ""; try { const r = skTr(x2[0]); ar = r && r.avg != null ? (r.k === "up" ? " ↑" : r.k === "down" ? " ↓" : " →") : ""; } catch (_) {} return SN[x2[0]] + " " + x2[1] + ar; });
     if (sk.length) a.unshift("Чадвар: " + sk.join(", "));
     return a.join(" | ");
   };
@@ -801,7 +808,72 @@ body{padding-bottom:110px}
     if (a.length > 40) a.splice(0, a.length - 40);
     L.sk = L.sk || {};
     L.sk[id] = Math.round(sc2);
+    try { skNote(id); } catch (_) {}
   };
+  const SKN = { build: "Мэдлэг бүтээх", convert: "Текстээс хүснэгт", chart: "График байгуулах", read: "График унших", explain: "График тайлбарлах", concl: "Дүгнэлт бичих", map: "Газрын зураг", math: "Тоо бодолт", ai: "Алдаа илрүүлэх", quiz: "Сорил", web: "Цахим судалгаа", choose: "Дүрслэл сонгох" };
+  const SKS = { build: "learn", convert: "lab", chart: "lab", read: "lab", explain: "lab", concl: "end", map: "mapg", math: "mathg", ai: "ai", quiz: "quiz", web: "web", choose: "studio" };
+  const SKH = { build: "Картын тайлбарыг анхааралтай уншаад, слайдаа дахин хар.", convert: "Текстийн тоог хүснэгтийн зөв мөрөнд бичих дээр анхаар.", chart: "Тэнхлэг, хуваарийг сайн шалга.", read: "Графикаас утгыг уншихдаа тэнхлэгийн нэгжийг хар.", explain: "Тоо, харьцуулалт, шалтгаан гурвыг заавал бич.", concl: "Түлхүүр үгээ ашиглаж, бүтэн өгүүлбэрээр бич.", map: "Өргөрөг, уртрагийн шугамаар баримжаал.", math: "Бодох аргаа алхам алхмаар бич.", ai: "Өгүүлбэр бүрийг слайдын баримттай тулгаж шалга.", quiz: "Асуултыг бүтэн уншаад, эргэлзсэн бол «Судлах» хэсгээ дахин хар.", web: "Эх сурвалжаа шалгаж, өөрийн үгээр товчил.", choose: "Зорилгодоо тохирох графикийг сонго." };
+  const skTr = (id) => {
+    const cur = (L.sk || {})[id];
+    if (cur == null) return null;
+    const prev = ((P && P.SK && P.SK[id]) || []).filter((x) => x[2] !== lid).slice(-3).map((x) => x[1]);
+    if (!prev.length) return { id, cur, avg: null, d: 0, k: "new" };
+    const avg = Math.round(prev.reduce((s, x) => s + x, 0) / prev.length), d = cur - avg;
+    return { id, cur, avg, d, k: d >= 10 ? "up" : d <= -10 ? "down" : "flat" };
+  };
+  const SKI = { up: ["📈", "өсөж байна", "#1b7a3c", "#e6f4ea"], down: ["📉", "буурч байна", "#b3261e", "#fdecea"], flat: ["➖", "тогтвортой", "#5b7180", "#eef3f6"], new: ["🆕", "анхны оноо", "#0e4a6b", "#e8f1fb"] };
+  const skPanel = () => {
+    const rows = Object.keys(L.sk || {}).filter((k) => SKN[k]).map(skTr).filter(Boolean);
+    if (!rows.length) return "";
+    const dn = rows.filter((r) => r.k === "down");
+    return `<div class="gzskp" style="margin:8px 0;border:1px solid #dbe4ea;border-radius:12px;padding:8px 10px;font:15px/1.45 system-ui,sans-serif;color:#17324a"><b>📊 Миний чадвар энэ хичээлд</b>` + rows.map((r) => {
+      const i = SKI[r.k];
+      return `<div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px;padding:4px 8px;border-radius:8px;background:${i[3]};color:${i[2]}"><span>${i[0]} ${SKN[r.id]}</span><span><b>${r.cur}%</b>${r.avg != null ? ` <small>(өмнө ${r.avg}%, ${r.d > 0 ? "+" : ""}${r.d})</small>` : ""} · ${i[1]}</span></div>`;
+    }).join("") + (dn.length ? `<p style="margin:6px 0 0;color:#b3261e">💡 Анхаарах: ${dn.map((r) => `<a href="#${SKS[r.id] || "start"}">${SKN[r.id]}</a> — ${SKH[r.id] || ""}`).join(" ")}</p>` : "") + `</div>`;
+  };
+  const skBox = () => {
+    const end = document.getElementById("end");
+    if (!end || !ME || OTHER) return;
+    let b = document.getElementById("gzsk");
+    const h = skPanel();
+    if (!h) { if (b) b.remove(); return; }
+    if (!b) {
+      b = document.createElement("div");
+      b.id = "gzsk";
+      const c = document.getElementById("concl");
+      c ? end.insertBefore(b, c) : end.appendChild(b);
+    }
+    b.innerHTML = h;
+  };
+  const skNote = (id) => {
+    if (!SKN[id]) return;
+    const r = skTr(id);
+    L.skn = L.skn || {};
+    try { skBox(); } catch (_) {}
+    if (!r || L.skn[id]) return;
+    L.skn[id] = 1;
+    const i = SKI[r.k];
+    let m = `${i[0]} <b>${SKN[id]}</b> чадвар ${i[1]}: `;
+    m += r.avg != null ? `өмнөх хичээлүүдэд дунджаар ${r.avg}% → одоо <b>${r.cur}%</b>` : `<b>${r.cur}%</b>`;
+    if (r.k === "up") m += ". Гайхалтай, ингээд үргэлжлүүл! 🎉";
+    if (r.k === "down") m += `. 💡 ${SKH[id] || ""} <a href="#${SKS[id] || "start"}" style="color:#b3261e;font-weight:800">Дахин харах →</a>`;
+    let w = document.getElementById("gzskw");
+    if (!w) {
+      w = document.createElement("div");
+      w.id = "gzskw";
+      w.style.cssText = "position:fixed;left:12px;right:12px;top:64px;z-index:190;max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:8px";
+      document.body.appendChild(w);
+    }
+    while (w.children.length >= 3) w.firstChild.remove();
+    const d = document.createElement("div");
+    d.className = "gzskn";
+    d.style.cssText = `position:relative;background:${i[3]};color:${i[2]};border:2px solid ${i[2]};border-radius:14px;padding:10px 38px 10px 12px;font:600 15px/1.45 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.18)`;
+    d.innerHTML = m + `<button style="position:absolute;right:8px;top:6px;border:0;background:none;font-size:20px;cursor:pointer;color:inherit" aria-label="Хаах">✕</button>`;
+    d.querySelector("button").onclick = () => d.remove();
+    w.appendChild(d);
+    if (r.k !== "down") setTimeout(() => d.remove(), 7000);
+  };
+  setTimeout(() => { try { skBox(); } catch (_) {} }, 1500);
   const done1 = (k) => document.dispatchEvent(new CustomEvent("gzdone", { detail: { keys: [k] } }));
   const pass = (k) => {
     if (!L.ex[k]) {
@@ -863,7 +935,7 @@ body{padding-bottom:110px}
   const RK = { slides: ["slides"], build: ["build"], mapg: ["map"], lab: ["explain"], mathg: ["math"], web: ["web0", "web1"], concl: ["concl"] };
   const nextTask = () => {
     const x = L.xp || {};
-    for (const id of SECS) if (!L.seen.includes(id)) return [id, "«" + ((document.querySelector(`nav a[href="#${id}"]`) || {}).textContent || id) + "» хэсгийг уншиж дуусгах"];
+    for (const id of CSEC) if (!L.seen.includes(id)) return [id, "«" + ((document.querySelector(`nav a[href="#${id}"]`) || {}).textContent || id) + "» хэсгийг уншиж дуусгах"];
     for (const e of EX) if (!L.ex[e[0]]) return [e[2], e[1] + " дасгал"];
     for (const r of ROUTE) if (document.getElementById(r[0]) && !RK[r[0]].some((k) => x[k])) return [r[0], r[1]];
     return ["mathg", "🧮 Тооны сорилтын рекордоо ахиулах"];
@@ -1360,7 +1432,7 @@ body{padding-bottom:110px}
     if (e.target.closest && e.target.closest("#gzsnd")) {
       e.preventDefault();
       if (base()) sendBox2();
-      else toast(`Илгээхийн тулд гүйцэтгэл 90%-иас дээш байх ёстой (одоо ${Math.round(core())}%). Дутуу хэсгээ хийгээрэй.`);
+      else toast(`Илгээхийн тулд гүйцэтгэл 50%-иас дээш байх ёстой (одоо ${Math.round(core())}%). Дутуу хэсгээ хийгээрэй.`);
       return;
     }
     if (e.target.id === "gzsendq") {
