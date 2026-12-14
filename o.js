@@ -214,6 +214,7 @@ if (!window.gzTextOk) window.gzTextOk = function(t, o) {
         var p = unitPct(u), st = S.u[u.id] || {};
         return '<a class="card" href="#' + u.id + '"><div class="ic">' + u.icon + '</div><div><b>' + esc(u.title) + '</b><span class="lv">' + esc(u.lvl) + "</span><p>" + esc(u.sub) + '</p><div class="bar"><i style="width:' + p + '%"></i></div><small>' + (u.kind === "mock" ? (S.mk.best != null ? "Шилдэг: " + fmt(S.mk.best) + "/25" : "Өгөөгүй") : p + "%") + (st.sent ? " · 📨 илгээсэн" : "") + "</small></div></a>";
       }).join("") + "</div></section>" +
+      (D.past ? '<section><h2>📚 Өмнөх жилүүдийн материал</h2><p class="mut">Улсын олимпиадын ' + esc(DIVN[DIV]) + 'ийн даалгаврууд. Эх сайтад нь шинэ цонхонд нээгдэнэ — онлайнаар ажиллаж, үнэлгээний схемээр өөрийгөө дүгнээрэй.</p><div class="plist">' + (D.past[DIV] || []).concat(D.past.common || [], DIV === "high" ? D.past.eesh || [] : []).map(function (x) { return '<a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + ' ↗</a>'; }).join("") + "</div></section>" : "") +
       '<section class="tipbox"><h2>Олимпиадын бичгийн хариултын 4 дүрэм</h2><ol><li>Асуултын <b>үйлийг</b> (Тайлбарла, Үнэл…) олж, түүнд тохирох бүтцээр бич.</li><li>Оноо = санааны тоо: 2 оноо бол 2 санаа.</li><li>Даалгаврын өгөгдлөөс <b>тоо иш тат</b> (нэгжтэй).</li><li>«Их», «зарим» гэх мэт ерөнхий үгийн оронд газар, хугацаа, тоог тодорхой заа.</li></ol></section>';
     progPut();
   };
