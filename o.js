@@ -30,7 +30,18 @@ if (!window.gzTextOk) window.gzTextOk = function(t, o) {
 
 (function () {
   "use strict";
-  var D = window.GZO, BK = window.GZOB || {};
+  var D = window.GZO, BKALL = window.GZOB || {}, BK = BKALL.high || {}, DIV = "high", OD = window.GZOD || [];
+  var DIVN = { mid: "Дунд анги (VII–IX)", high: "Ахлах анги (X–XII)" };
+  var DAY0 = new Date(2026, 11, 14);
+  var dayN = function () { var t = new Date(); t.setHours(0, 0, 0, 0); return Math.max(0, Math.floor((t - DAY0) / 864e5)); };
+  var todayIdx = function () { var n = dayN(); return ((n % OD.length) + OD.length) % OD.length; };
+  var dayUnits = function () {
+    OD.forEach(function (d, i) {
+      UNIT["o_" + d.id] = { id: "o_" + d.id, icon: "📅", kind: "case", daily: 1, idx: i, cat: d.cat, lvl: DIVN[DIV], title: "Өдрийн даалгавар №" + (i + 1) + ": " + d.t, sub: (D.cats[d.cat] || "") + " · iGeo/олимпиадын задгай даалгаврын жишгээр",
+        tasks: [{ id: "t", title: d.t, html: d.d, chart: d.ch, parts: DIV === "mid" ? d.m : d.h }] };
+    });
+  };
+  var setDiv = function (v) { DIV = v === "mid" ? "mid" : "high"; BK = BKALL[DIV] || {}; dayUnits(); };
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
@@ -192,11 +203,16 @@ if (!window.gzTextOk) window.gzTextOk = function(t, o) {
     U = null; TP = null;
     var cats = Object.keys(D.cats).map(function (c) { var v = S.sk[D.cats[c]]; return '<div class="sk"><span>' + esc(D.cats[c]) + '</span><div class="bar"><i style="width:' + (v || 0) + '%"></i></div><b>' + (v == null ? "—" : v + "%") + "</b></div>"; }).join("");
     var cm = D.cmd.filter(function (c) { return S.sk[c[0]] != null; }).map(function (c) { var v = S.sk[c[0]]; return '<span class="chip ' + (v >= 75 ? "hi" : v < 50 ? "lo" : "") + '">' + esc(c[0]) + " " + v + "%</span>"; }).join("");
-    app.innerHTML = '<header class="hd"><a href="index.html" class="back">← Нүүр</a><h1>🏅 Олимпиадын бэлтгэл</h1><p>Сонгон олимпиадын бэлтгэл · ' + esc(ME.cls || "") + (ME.no ? " №" + esc(ME.no) : "") + '</p></header>' +
+    var ti = todayIdx(), td = OD[ti], tu = td && UNIT["o_" + td.id], tst = tu ? (S.u[tu.id] || {}) : {};
+    var past = OD.map(function (d, i) { return i; }).filter(function (i) { return dayN() >= OD.length || i <= ti; });
+    var dayH = td ? '<section class="today"><p class="k">📅 ӨНӨӨДРИЙН ДААЛГАВАР · №' + (ti + 1) + "/" + OD.length + '</p><h2>' + esc(td.t) + '</h2><p class="mut">' + esc(D.cats[td.cat] || "") + " · " + esc(DIVN[DIV]) + " · өдөр бүр шинэ хувилбар нээгдэнэ</p>" + '<div class="row"><a class="btn" href="#o_' + td.id + '">' + (unitPct(tu) ? "Үргэлжлүүлэх (" + unitPct(tu) + "%)" : "▶ Эхлэх") + "</a>" + (tst.sent ? " <span>📨 илгээсэн</span>" : "") + "</div>" +
+      (past.length > 1 ? '<details style="margin-top:8px"><summary>Өмнөх өдрүүдийн хувилбар (' + (past.length - 1) + ')</summary><div class="chips" style="margin-top:6px">' + past.filter(function (i) { return i !== ti; }).map(function (i) { var u = UNIT["o_" + OD[i].id], p = unitPct(u); return '<a class="chip' + (p >= 100 ? " hi" : "") + '" href="#o_' + OD[i].id + '">№' + (i + 1) + " " + esc(OD[i].t) + (p ? " · " + p + "%" : "") + "</a>"; }).join("") + "</div></details>" : "") + "</section>" : "";
+    var divH = /^T/.test(ME.id) ? '<div class="row" style="justify-content:flex-start"><span class="mut">Багшийн харагдац:</span><button class="dv' + (DIV === "mid" ? " rdy" : "") + '" data-dv="mid">Дунд анги</button><button class="dv' + (DIV === "high" ? " rdy" : "") + '" data-dv="high">Ахлах анги</button></div>' : "";
+    app.innerHTML = '<header class="hd"><a href="index.html" class="back">← Нүүр</a><h1>🏅 Олимпиадын бэлтгэл</h1><p>' + esc(DIVN[DIV]) + " ангилал · " + esc(ME.cls || "") + (ME.no ? " №" + esc(ME.no) : "") + '</p></header>' + divH + dayH +
       '<section><h2>Миний чадвар</h2><p class="mut">Даалгавар бүрийн дараа шинэчлэгдэнэ. 📈 өсөлт, 📉 бууралтыг мэдэгдэнэ.</p><div class="sks">' + cats + "</div>" + (cm ? '<h3>Танин мэдэхүйн үйл</h3><div class="chips">' + cm + "</div>" : "") + "</section>" +
-      '<section><h2>Бэлтгэлийн хэсгүүд</h2><div class="cards">' + D.units.map(function (u) {
+      '<section><h2>Бэлтгэлийн хэсгүүд</h2><div class="cards">' + D.units.filter(function (u) { return u.kind !== "day"; }).map(function (u) {
         var p = unitPct(u), st = S.u[u.id] || {};
-        return '<a class="card" href="#' + u.id + '"><div class="ic">' + u.icon + '</div><div><b>' + esc(u.title) + '</b><span class="lv">' + esc(u.lvl) + "</span><p>" + esc(u.sub) + '</p><div class="bar"><i style="width:' + p + '%"></i></div><small>' + (u.kind === "mock" ? (S.mk.best != null ? "Шилдэг: " + fmt(S.mk.best) + "/70" : "Өгөөгүй") : p + "%") + (st.sent ? " · 📨 илгээсэн" : "") + "</small></div></a>";
+        return '<a class="card" href="#' + u.id + '"><div class="ic">' + u.icon + '</div><div><b>' + esc(u.title) + '</b><span class="lv">' + esc(u.lvl) + "</span><p>" + esc(u.sub) + '</p><div class="bar"><i style="width:' + p + '%"></i></div><small>' + (u.kind === "mock" ? (S.mk.best != null ? "Шилдэг: " + fmt(S.mk.best) + "/25" : "Өгөөгүй") : p + "%") + (st.sent ? " · 📨 илгээсэн" : "") + "</small></div></a>";
       }).join("") + "</div></section>" +
       '<section class="tipbox"><h2>Олимпиадын бичгийн хариултын 4 дүрэм</h2><ol><li>Асуултын <b>үйлийг</b> (Тайлбарла, Үнэл…) олж, түүнд тохирох бүтцээр бич.</li><li>Оноо = санааны тоо: 2 оноо бол 2 санаа.</li><li>Даалгаврын өгөгдлөөс <b>тоо иш тат</b> (нэгжтэй).</li><li>«Их», «зарим» гэх мэт ерөнхий үгийн оронд газар, хугацаа, тоог тодорхой заа.</li></ol></section>';
     progPut();
@@ -328,40 +344,38 @@ if (!window.gzTextOk) window.gzTextOk = function(t, o) {
   };
 
   /* ---------- загвар сорил ---------- */
-  var QUOTA = { C1: 10, C2: 10, C3: 9, C4: 8, C5: 8, C6: 9, C7: 10, C8: 6 };
-  var qPts = function (q) { return q.fr ? q.fr.parts.reduce(function (s, p) { return s + (p.t === "chart" ? 0 : p.w || 0); }, 0) : 1; };
+  var QUOTA = { C1: 7, C2: 7, C3: 6, C4: 6, C5: 6, C6: 6, C7: 6, C8: 6 }, MKN = 50, MKP = 25, MKT = 50;
+  var qPts = function (q) { return q.fr ? q.fr.parts.reduce(function (s, p) { return s + (p.t === "chart" ? 0 : p.w || 0); }, 0) : MKP / MKN; };
   var buildMock = function (seed) {
-    var rnd = seedRand(seed), out = [], total = 0;
+    var rnd = seedRand(seed), out = [];
     Object.keys(QUOTA).forEach(function (c) {
-      var got = 0, L = shuffle((BK[c] || []).map(function (q, i) { return [c, i]; }), rnd), fr = 0;
-      L.forEach(function (x) { var q = BK[c][x[1]], p = qPts(q); if (p <= 0 || got + p > QUOTA[c]) return; if (q.fr && (fr >= 2 || p > 4)) return; if (q.fr) fr++; got += p; out.push(x); });
-      total += got;
+      var L = shuffle((BK[c] || []).map(function (q, i) { return [c, i]; }).filter(function (x) { return !BK[c][x[1]].fr; }), rnd);
+      out = out.concat(L.slice(0, QUOTA[c]));
     });
-    var all = shuffle(Object.keys(BK).reduce(function (a, c) { return a.concat(BK[c].map(function (q, i) { return [c, i]; })); }, []), rnd);
-    all.forEach(function (x) { var q = BK[x[0]][x[1]]; if (total < 70 && !q.fr && !out.some(function (y) { return y[0] === x[0] && y[1] === x[1]; })) { out.push(x); total++; } });
-    return out;
+    if (out.length < MKN) { var all = shuffle(Object.keys(BK).reduce(function (a, c) { return a.concat(BK[c].map(function (q, i) { return [c, i]; })); }, []).filter(function (x) { return !BK[x[0]][x[1]].fr; }), rnd); all.forEach(function (x) { if (out.length < MKN && !out.some(function (y) { return y[0] === x[0] && y[1] === x[1]; })) out.push(x); }); }
+    return shuffle(out, rnd);
   };
   var mockView = function () {
     U = UNIT.o_mock || UNIT.o_M;
     var m = S.mk;
     if (m.run && !m.done) return mockRun();
-    app.innerHTML = '<header class="hd"><a href="#" class="back">← Олимпиад</a><h1>⏱ Олимпиадын загвар сорил</h1><p>60 минут · 70 оноо · 8 ангиллаас холимог</p></header>' +
+    app.innerHTML = '<header class="hd"><a href="#" class="back">← Олимпиад</a><h1>⏱ Олимпиадын загвар сорил</h1><p>' + esc(DIVN[DIV]) + ' · 50 сонгох даалгавар · 25 оноо · 50 минут (хоёрын давааны сонгох хэсэгтэй адил)</p></header>' +
       '<section id="m"><h2>Дүрэм</h2><ul><li>Сорил <b>бүтэн дэлгэцээр</b> нээгдэнэ. Өөр цонх, таб руу шилжих бүр тоологдоно: 1 дэх удаа — сануулга, 2 дахь — 30 секундын түгжээ, 3 дахь — сорил <b>автоматаар илгээгдэнэ</b>.</li><li>Хуулах, буулгах боломжгүй.</li><li>Хариулт бүр автоматаар хадгалагдана; цахилгаан тасарвал дахин нээхэд үргэлжилнэ.</li><li>Цаг дуусахад автоматаар илгээгдэнэ. Дүн, ангилал бүрийн задаргаа багшид очно.</li></ul>' +
-      (m.hist && m.hist.length ? '<h3>Өмнөх оролдлого</h3><ol class="log">' + m.hist.map(function (h) { return "<li>" + esc(h[0]) + " — <b>" + fmt(h[1]) + "/70</b>" + (h[2] ? " · гарсан " + h[2] : "") + "</li>"; }).join("") + "</ol>" : "") +
+      (m.hist && m.hist.length ? '<h3>Өмнөх оролдлого</h3><ol class="log">' + m.hist.map(function (h) { return "<li>" + esc(h[0]) + " — <b>" + fmt(h[1]) + "/" + MKP + "</b>" + (h[2] ? " · гарсан " + h[2] : "") + "</li>"; }).join("") + "</ol>" : "") +
       '<div class="row"><button id="mgo" class="rdy">▶ Сорил эхлүүлэх</button></div></section>';
     progPut();
   };
   var mockStart = function () {
     var m = S.mk, n = (m.hist || []).length;
-    m.run = { seed: ME.id + "|" + new Date().toISOString().slice(0, 10) + "|" + n, t0: Date.now(), a: {}, lv: 0 };
+    m.run = { seed: ME.id + "|" + DIV + "|" + new Date().toISOString().slice(0, 10) + "|" + n, t0: Date.now(), a: {}, lv: 0, div: DIV };
     m.run.q = buildMock(m.run.seed); m.done = 0; save();
     try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(function () {}); } catch (e) {}
     mockRun();
   };
-  var mParts = function (q) { return q.fr ? q.fr.parts : [{ t: "mc", q: q.q, o: q.o, a: q.a, w: 1 }]; };
+  var mParts = function (q) { return q.fr ? q.fr.parts : [{ t: "mc", q: q.q, o: q.o, a: q.a, w: MKP / MKN }]; };
   var mockRun = function () {
     var R = S.mk.run; MK = R;
-    app.innerHTML = '<div class="mtop"><b>⏱ <span id="mt">60:00</span></b><span id="mn"></span><button id="msub">Дуусгаж илгээх</button></div><section id="m" class="mock">' + R.q.map(function (x, i) {
+    app.innerHTML = '<div class="mtop"><b>⏱ <span id="mt">' + MKT + ':00</span></b><span id="mn"></span><button id="msub">Дуусгаж илгээх</button></div><section id="m" class="mock">' + R.q.map(function (x, i) {
       var q = BK[x[0]][x[1]];
       return '<div class="mq" data-i="' + i + '"><div class="qhead"><b>' + (i + 1) + ".</b> " + esc(D.cats[x[0]]) + ' <span class="pts">(' + fmt(qPts(q)) + " оноо)</span></div>" + (q.fr ? '<div class="qq">' + esc(q.fr.h || q.q) + "</div>" : "") + mParts(q).map(function (p, k) { return partHTML(p, "m" + i + "-" + k, q.fr && q.fr.parts.length > 1 ? k : null); }).join("") + "</div>";
     }).join("") + "</section>";
@@ -380,7 +394,7 @@ if (!window.gzTextOk) window.gzTextOk = function(t, o) {
   var tickM = function () {
     clearTimeout(mT);
     var R = S.mk.run; if (!R || S.mk.done || !$("#mt")) return;
-    var left = R.t0 + 3600e3 - Date.now();
+    var left = R.t0 + MKT * 60e3 - Date.now();
     if (left <= 0) { mockSubmit("цаг дууссан"); return; }
     var mm = Math.floor(left / 60000), ss = Math.floor(left % 60000 / 1000);
     $("#mt").textContent = mm + ":" + (ss < 10 ? "0" : "") + ss; $("#mt").parentNode.classList.toggle("late", left < 300e3);
@@ -392,7 +406,7 @@ if (!window.gzTextOk) window.gzTextOk = function(t, o) {
     var sc = 0, byc = {}, wrong = [];
     R.q.forEach(function (x, i) {
       var q = BK[x[0]][x[1]], box = $('.mq[data-i="' + i + '"]'), got = 0, mx = 0;
-      mParts(q).forEach(function (p, k) { if (p.t === "chart") return; var v = (R.a[i] || [])[k]; v = v == null ? (p.t === "match" ? [] : p.t === "multi" || p.t === "grid" ? [] : "") : v; var res = empty(v) ? { r: 0, right: score(p, v).right } : score(p, v); got += (p.w || 1) * res.r; mx += p.w || 1; if (box) showFb($('[data-nm="m' + i + "-" + k + '"]', box), p, res); });
+      mParts(q).forEach(function (p, k) { if (p.t === "chart") return; var v = (R.a[i] || [])[k]; v = v == null ? (p.t === "match" ? [] : p.t === "multi" || p.t === "grid" ? [] : "") : v; var res = empty(v) ? { r: 0, right: score(p, v).right } : score(p, v); got += (p.w || 0) * res.r; mx += p.w || 0; if (box) showFb($('[data-nm="m' + i + "-" + k + '"]', box), p, res); });
       sc += got; byc[x[0]] = byc[x[0]] || [0, 0, 0]; byc[x[0]][0] += got; byc[x[0]][1] += mx; if ((R.a[i] || []).some(function (y) { return y != null && !empty(y); })) byc[x[0]][2]++;
       if (got < mx) wrong.push(i + 1);
     });
@@ -403,9 +417,9 @@ if (!window.gzTextOk) window.gzTextOk = function(t, o) {
     save();
     try { document.fullscreenElement && document.exitFullscreen(); } catch (e) {}
     var rep = Object.keys(byc).map(function (c) { return D.cats[c] + ": " + fmt(byc[c][0]) + "/" + fmt(byc[c][1]); }).join("\n");
-    send("Олимпиадын сорил", "Загвар сорил (60 мин)", fmt(sc) + "/70" + (R.lv ? " [ГАРСАН:" + R.lv + "]" : ""), (why ? "Илгээсэн шалтгаан: " + why + "\n" : "") + rep);
-    var top = $(".mtop"); if (top) top.innerHTML = "<b>Дүн: " + fmt(sc) + '/70</b><span>' + (R.lv ? "гарсан: " + R.lv : "") + '</span><a href="#o_M" id="mback">← Буцах</a>';
-    var m = $("#m"); if (m) m.insertAdjacentHTML("afterbegin", '<div class="mres"><h2>Сорилын дүн: ' + fmt(sc) + " / 70</h2>" + Object.keys(byc).map(function (c) { var r = byc[c][1] ? byc[c][0] / byc[c][1] : 0; return '<div class="sk"><span>' + esc(D.cats[c]) + '</span><div class="bar"><i style="width:' + Math.round(r * 100) + '%"></i></div><b>' + fmt(byc[c][0]) + "/" + fmt(byc[c][1]) + "</b></div>"; }).join("") + (wrong.length ? '<p class="mut">Алдаатай асуултууд: ' + wrong.join(", ") + " — доор зөв хариултыг хараарай.</p>" : "") + "</div>");
+    send("Олимпиадын сорил", "Загвар сорил · " + DIVN[DIV] + " (50 мин)", fmt(sc) + "/" + MKP + (R.lv ? " [ГАРСАН:" + R.lv + "]" : ""), (why ? "Илгээсэн шалтгаан: " + why + "\n" : "") + rep);
+    var top = $(".mtop"); if (top) top.innerHTML = "<b>Дүн: " + fmt(sc) + "/" + MKP + '</b><span>' + (R.lv ? "гарсан: " + R.lv : "") + '</span><a href="#o_M" id="mback">← Буцах</a>';
+    var m = $("#m"); if (m) m.insertAdjacentHTML("afterbegin", '<div class="mres"><h2>Сорилын дүн: ' + fmt(sc) + " / " + MKP + "</h2>" + Object.keys(byc).map(function (c) { var r = byc[c][1] ? byc[c][0] / byc[c][1] : 0; return '<div class="sk"><span>' + esc(D.cats[c]) + '</span><div class="bar"><i style="width:' + Math.round(r * 100) + '%"></i></div><b>' + fmt(byc[c][0]) + "/" + fmt(byc[c][1]) + "</b></div>"; }).join("") + (wrong.length ? '<p class="mut">Алдаатай асуултууд: ' + wrong.join(", ") + " — доор зөв хариултыг хараарай.</p>" : "") + "</div>");
     MK = null; S.mk.run = null; save(); scrollTo(0, 0); progPut();
   };
   /* сорилын хамгаалалт */
@@ -427,7 +441,9 @@ if (!window.gzTextOk) window.gzTextOk = function(t, o) {
   /* ---------- чиглүүлэгч ---------- */
   var route = function () {
     if (!ME) return;
-    var h = decodeURIComponent(location.hash.slice(1)), a = h.split("/"), u = UNIT[a[0]];
+    var h = decodeURIComponent(location.hash.slice(1)), a = h.split("/");
+    if (a[0] === "o_day" && OD.length) { a[0] = "o_" + OD[todayIdx()].id; }
+    var u = UNIT[a[0]];
     if (MK && S.mk.run && !S.mk.done && a[0] !== "o_M") { location.hash = "#o_M"; return; }
     if (!u) hub();
     else if (u.kind === "topic") { if (U !== u) topicView(a[1]); else if (a[1] && D.cats[a[1]] && (!TP || TP.c !== a[1])) startTopic(a[1]); }
@@ -440,6 +456,7 @@ if (!window.gzTextOk) window.gzTextOk = function(t, o) {
     var b = e.target.closest("button"); if (!b) return;
     if (b.classList.contains("chk") && b.dataset.t) check(b.dataset.t);
     else if (b.id === "osend") sendUnit();
+    else if (b.dataset.dv) { try { localStorage.setItem("gzo-div", b.dataset.dv); } catch (e) {} setDiv(b.dataset.dv); hub(); }
     else if (b.dataset.c && b.classList.contains("cat")) { if (!(LV && LV.on && LV.mode !== "free" && LV.lid === "o_topic")) startTopic(b.dataset.c); }
     else if (b.id === "tqc") checkQ();
     else if (b.id === "tqn") nextQ();
@@ -491,6 +508,7 @@ if (!window.gzTextOk) window.gzTextOk = function(t, o) {
   };
   var lvLast = "";
   var liveApply = function (d) {
+    if (d && d.lid === "o_day" && OD.length) d = Object.assign({}, d, { lid: "o_" + OD[todayIdx()].id, sec: "t" });
     LV = d;
     try { showEx(d); } catch (e) {}
     ["gzlvb", "gzlvp"].forEach(function (i) { var e = document.getElementById(i); if (e) e.remove(); });
@@ -578,6 +596,9 @@ if (!window.gzTextOk) window.gzTextOk = function(t, o) {
       if (!s) { app.innerHTML = '<section class="gate"><h2>🏅 Олимпиадын бэлтгэл</h2><p>Эхлээд нэвтэрнэ үү (QR карт эсвэл регистр).</p><a class="btn" href="index.html">Нэвтрэх →</a></section>'; return; }
       ME = s;
       var teacher = /^T/.test(s.id);
+      var g = +(s.g || String(s.cls || "").replace(/\D/g, "")) || 0, dv = g && g <= 9 ? "mid" : "high";
+      if (teacher) { try { dv = localStorage.getItem("gzo-div") || "high"; } catch (e) {} }
+      setDiv(dv);
       var enter = function () { load(); route(); gzLive(); if (teacher) toast("👩‍🏫 Багшийн горим: туршиж үзэх боломжтой, илгээгдэхгүй."); };
       if (teacher) return enter();
       gate(s, enter);
