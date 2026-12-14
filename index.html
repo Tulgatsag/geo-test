@@ -176,7 +176,7 @@ function run(){
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',run); else run();
 })();</script>
 <div id="ov" role="dialog" aria-modal="true" aria-labelledby="ovt"><div class="box"><h3 id="ovt"></h3><div id="ovq"></div><p>Утасныхаа камераар уншуулна уу.</p><p id="ovu"></p><button id="ovx">Хаах</button></div></div>
-<script>document.write('<script src="sync.js?h='+Math.floor(Date.now()/3e5)+'"><\/script>')</script><!--src="sync.js"--><script src="p.js?v=6604271b"></script><script src="config.js"></script><script src="gzfb.js"></script><script src="login.js"></script><script>/*gzc*/document.addEventListener("click", (e) => {
+<script>document.write('<script src="sync.js?h='+Math.floor(Date.now()/3e5)+'"><\/script>')</script><!--src="sync.js"--><script src="p.js?v=e2eb3a5a"></script><script src="config.js"></script><script src="gzfb.js"></script><script src="login.js"></script><script>/*gzc*/document.addEventListener("click", (e) => {
   const b = e.target.closest("#sctab button");
   if (!b) return;
   b.parentNode.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
@@ -353,6 +353,7 @@ const CIMG = { "w_khongoryn_els": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
  <div id="mc" hidden><label for="no">Журналын дугаар</label><input id="no" type="text" inputmode="numeric" pattern="[0-9]*">
  <label for="cd">Код</label><input id="cd" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8"></div>
  <label class="keep"><input type="checkbox" id="kp"> Нэвтрэлтийг санах (дахин код асуухгүй)</label><p class="sub" style="margin:4px 0 0;font-size:14px">Сургуулийн нийтийн компьютер дээр чагтыг аваарай, эсвэл дуусаад «Гарах» дарна уу.</p>
+ <p class="sub" style="margin:8px 0 0;font-size:15px;background:#eef6fb;border-radius:10px;padding:8px 10px">📷 <b>QR картаа</b> утасныхаа камераар уншуулбал шууд нэвтэрнэ — регистр, нууц үг шаардахгүй. Картаа гээсэн бол багшаасаа шинээр авна.</p>
  <button class="btn" id="lb">Нэвтрэх</button><p class="err" id="er" role="alert"></p>
  <p style="text-align:center;margin:10px 0 0"><a href="#" id="sw" style="font-size:14px"></a></p><p style="text-align:center;margin:14px 0 0;border-top:1px dashed #ccd;padding-top:12px"><a href="#" id="tlog" style="font-size:15px">👩‍🏫 Багш энд нэвтэрнэ</a></p></form>${MOB ? `<p style="text-align:center;margin-top:16px">${appBtn("appbtn")}</p>` : ""}`;
     const mode = () => {
@@ -1031,7 +1032,7 @@ const CIMG = { "w_khongoryn_els": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       q = "";
       document.documentElement.dataset.skin = GZ.shopOf(P).skin || "";
       draw();
-      if (ME.k === "b" && ME.np) setTimeout(() => pwBox2(true), 600);
+      /* нууц үг албадахгүй — QR карт / регистр хангалттай */
       try {
         if (!sessionStorage.getItem("gz-lg")) {
           sessionStorage.setItem("gz-lg", "1");
@@ -1039,7 +1040,7 @@ const CIMG = { "w_khongoryn_els": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         }
       } catch (e) {
       }
-      if (!ME.name && !(ME.k === "b" && ME.np)) setTimeout(nameBox2, 700);
+      if (!ME.name && true) setTimeout(nameBox2, 700);
       if (location.hash === "#me") setTimeout(() => {
         const m = document.getElementById("me");
         m && m.scrollIntoView({ behavior: "smooth" });

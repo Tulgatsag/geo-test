@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="mn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Сурагчийн QR нэвтрэх карт</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;margin:0;background:#f3f6f8;color:#17324a}
+.wrap{max-width:900px;margin:0 auto;padding:16px}
+.card{background:#fff;border:1px solid #dbe4ea;border-radius:14px;padding:14px 16px;margin:12px 0}
+textarea{width:100%;box-sizing:border-box;font:15px/1.5 ui-monospace,monospace;padding:8px;border-radius:8px;border:1px solid #c9d3da}
+select,button{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid #c9d3da}
+button.pri{background:#1b7a8c;color:#fff;border:0;font-weight:700;cursor:pointer}
+.err{color:#b3261e}.mut{color:#5b7180;font-size:14px}
+#cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.qc{background:#fff;border:2px dashed #9fb3c0;border-radius:12px;padding:10px;text-align:center;break-inside:avoid}
+.qc svg{width:150px;height:150px}.qc b{display:block;font-size:17px}.qc small{color:#5b7180}
+@media print{body{background:#fff}.np{display:none!important}.wrap{padding:0;max-width:none}#cards{gap:6mm}.qc{border-color:#999}}
+</style></head><body><div class="wrap">
+<div class="card np"><h1 style="margin:0 0 6px">🪪 Сурагчийн QR нэвтрэх карт</h1>
+<p class="mut">Регистрийн дугаар <b>зөвхөн энэ хөтөч дотор</b> боловсрогдоно — хаашаа ч илгээгдэхгүй, хадгалагдахгүй. Сурагч картаа утасны камераар уншуулахад шууд нэвтэрч, 180 хоног санагдана. Карт бол нэвтрэх түлхүүр тул сурагчдад <b>бусадтай хуваалцахгүй, зургийг нь нийтлэхгүй</b> байхыг сануулаарай.</p>
+<label>Анги: <select id="cl"></select></label>
+<p style="margin:10px 0 4px">Мөр бүрт: <b>регистр</b> ба (хүсвэл) <b>нэр</b>. Жишээ:<br><code>УК12030512 Бат-Эрдэнэ</code></p>
+<textarea id="tx" rows="8" placeholder="УК12030512 Бат-Эрдэнэ&#10;ЧД11223344 Сарнай"></textarea>
+<p><button class="pri" id="go">Карт үүсгэх</button> <button id="pr">🖨 Хэвлэх</button></p><p class="err" id="er"></p></div>
+<div id="cards"></div></div>
+<script src="p.js?v=e2eb3a5a"></script><script src="qrcode.js"></script>
+<script>
+(function(){
+  const $=(i)=>document.getElementById(i), esc=(t)=>String(t).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+  $("cl").innerHTML=GZ.CLS.map((c)=>`<option>${esc(c)}</option>`).join("");
+  const base=location.href.replace(/[^/]*$/,"")+"index.html#qr=";
+  $("pr").onclick=()=>window.print();
+  $("go").onclick=async()=>{
+    $("er").textContent=""; $("cards").innerHTML=""; $("go").disabled=true;
+    const cls=$("cl").value, rows=$("tx").value.split(/\n/).map((x)=>x.trim()).filter(Boolean), bad=[], out=[];
+    for(const r of rows){
+      const m=r.match(/([А-ЯӨҮЁа-яөүё]{2}\s*\d{8})\s*(.*)$/);
+      if(!m){bad.push(r);continue;}
+      const t=await GZ.qrTok(cls,m[1].replace(/\s/g,""));
+      if(t.err){bad.push(t.err);continue;}
+      const q=qrcode(0,"M"); q.addData(base+t.code); q.make();
+      out.push([t.no,`<div class="qc">${q.createSvgTag({cellSize:4,margin:2,scalable:true})}<b>${esc(m[2]||"Сурагч")}</b><small>${esc(cls)} анги · №${t.no}</small><br><small>Газарзүй · камераар уншуулж нэвтэр</small></div>`]);
+    }
+    out.sort((a,b)=>a[0]-b[0]);
+    $("cards").innerHTML=out.map((x)=>x[1]).join("");
+    $("er").textContent=bad.length?("Алдаатай мөр: "+bad.join(" · ")):"";
+    $("go").disabled=false;
+  };
+})();
+</script></body></html>

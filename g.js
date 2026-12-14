@@ -247,6 +247,7 @@ function start(id) {
   if (sb) document.getElementById("sb").appendChild(sb);
   document.getElementById("bk").onclick = back;
   document.getElementById("rt").onclick = () => __async(null, null, function* () {
+    try { const el = document.documentElement; if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen().catch(() => {}); } catch (_) {}
     const m = document.getElementById("xm");
     if (term && !(PR.UC && PR.UC[id] && (yield GZ.checkDay(ME.g, PR.UC[id])))) {
       const v = document.getElementById("xc").value;
@@ -269,10 +270,87 @@ function start(id) {
     render();
   });
 }
+
+const gzGuard = (e) => {
+  if (st.mon) return;
+  st.mon = 1;
+  const id = e.id;
+  PR = GZ.prog(ME.id);
+  st.lv = (PR.A[id] && PR.A[id].lv) || 0;
+  let away = 0, lock = 0;
+  const save = () => {
+    try {
+      const P2 = GZ.prog(ME.id);
+      if (P2.A[id]) { P2.A[id].lv = st.lv; GZ.save(ME.id, P2); }
+    } catch (_) {}
+  };
+  const ov = (html, btn) => {
+    let d = document.getElementById("gzxl");
+    if (!d) {
+      d = document.createElement("div");
+      d.id = "gzxl";
+      d.style.cssText = "position:fixed;inset:0;z-index:9000;background:rgba(14,30,45,.94);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font:600 19px/1.5 system-ui,sans-serif";
+      document.body.appendChild(d);
+    }
+    d.innerHTML = `<div style="max-width:520px">${html}${btn ? `<p><button id="gzxb" style="font:inherit;font-weight:800;border:0;border-radius:999px;padding:12px 20px;background:#ffd84a;color:#0e4a6b;cursor:pointer">${btn}</button></p>` : ""}</div>`;
+    const b = document.getElementById("gzxb");
+    if (b) b.onclick = () => { fs(); d.remove(); };
+  };
+  const fs = () => {
+    try {
+      const el = document.documentElement;
+      if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
+    } catch (_) {}
+  };
+  const left = () => {
+    if (st.done || lock) return;
+    st.lv++;
+    save();
+    if (st.lv === 1) {
+      ov(`<div style="font-size:46px">⚠️</div><h2 style="margin:6px 0">Шалгалтаас гарсан байна (1/3)</h2><p style="font-weight:400">Шалгалтын үед өөр хуудас, апп руу шилжихийг хориглоно. <b>Дахин гарвал 30 секунд түгжинэ</b>, 3 дахь удаад шалгалт <b>автоматаар илгээгдэж</b>, багшид мэдэгдэнэ.</p>`, "Ойлголоо, үргэлжлүүлэх");
+    } else if (st.lv === 2) {
+      lock = 1;
+      let t = 30;
+      const tick = () => {
+        ov(`<div style="font-size:46px">🔒</div><h2 style="margin:6px 0">Шалгалт түгжигдлээ (2/3)</h2><p style="font-weight:400">Та дахин гарсан тул <b>${t}</b> секунд хүлээнэ. Дахиад нэг удаа гарвал шалгалт тань автоматаар илгээгдэнэ.</p>`);
+        if (t-- <= 0) {
+          lock = 0;
+          ov(`<div style="font-size:46px">⏱</div><h2 style="margin:6px 0">Үргэлжлүүлж болно</h2><p style="font-weight:400">Энэ бол сүүлчийн анхааруулга.</p>`, "Үргэлжлүүлэх");
+          return;
+        }
+        setTimeout(tick, 1000);
+      };
+      tick();
+    } else {
+      st.done = 1;
+      const d = document.getElementById("gzxl");
+      if (d) d.remove();
+      try { if (document.fullscreenElement) document.exitFullscreen(); } catch (_) {}
+      grade();
+      const box = document.createElement("div");
+      box.style.cssText = "margin:10px 0;padding:12px;border-radius:12px;background:#fdecea;color:#b3261e;font-weight:700";
+      box.textContent = "⛔ Та шалгалтын үед 3 удаа өөр хуудас руу гарсан тул шалгалт автоматаар илгээгдлээ. Энэ тухай багшид мэдэгдэв.";
+      const big = app.querySelector(".big");
+      (big && big.parentNode ? big.parentNode : app).insertBefore(box, big ? big.nextSibling : app.firstChild);
+    }
+  };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) left(); });
+  addEventListener("blur", () => {
+    clearTimeout(away);
+    away = setTimeout(() => { if (!document.hasFocus() && !document.hidden) left(); }, 1500);
+  });
+  addEventListener("focus", () => clearTimeout(away));
+  document.addEventListener("fullscreenchange", () => {
+    if (!document.fullscreenElement && !st.done && !lock && !document.getElementById("gzxl")) ov(`<div style="font-size:40px">🖥</div><h2 style="margin:6px 0">Бүтэн дэлгэцээс гарлаа</h2><p style="font-weight:400">Шалгалтыг бүтэн дэлгэцээр үргэлжлүүлнэ үү.</p>`, "Бүтэн дэлгэц рүү буцах");
+  });
+  ["copy", "cut", "paste", "contextmenu"].forEach((k) => app.addEventListener(k, (ev) => { if (!st.done) ev.preventDefault(); }));
+  if (st.lv >= 1) ov(`<div style="font-size:40px">⚠️</div><h2 style="margin:6px 0">Анхааруулга: ${st.lv}/3</h2><p style="font-weight:400">Та энэ шалгалтын үед ${st.lv} удаа гарсан байна. Гарах бүрийг бүртгэж байна.</p>`, "Үргэлжлүүлэх");
+};
 const _render = render;
 render = function() {
   _render();
   const e = st.ex, id = e.id, qs = document.getElementById("qs");
+  try { gzGuard(e); } catch (_) {}
   const v = st.resume;
   if (v) {
     e.q.forEach((q, i) => {
@@ -315,7 +393,7 @@ render = function() {
     });
     PR = GZ.prog(ME.id);
     if (PR.R[id] && !PR.A[id]) return;
-    PR.A[id] = { t0: st.t0, n: st.n, v: o, vi: st.vi };
+    PR.A[id] = { t0: st.t0, n: st.n, v: o, vi: st.vi, lv: st.lv || 0 };
     GZ.save(ME.id, PR);
   };
   let tk = 0;
@@ -344,6 +422,7 @@ render = function() {
 };
 const _grade = grade;
 grade = function() {
+  st.done = 1;
   _grade();
   try {
     const e = st.ex, id = e.id, big = app.querySelector(".big"), code = app.querySelector(".code");
@@ -400,14 +479,14 @@ grade = function() {
       d.textContent = !v ? "⚠️ Хоосон үлдээсэн — энэ асуултад оноо авахгүй." : !r.ok ? "⚠️ Хариулт тооцогдохгүй: " + r.msg + " Багш шалгана." : "✓ Хариулт хүлээн авлаа — багш шалгуураар үнэлнэ.";
       ta.after(d);
     });
-    const open = "[АШ:" + ia + "]\n" + e.q.map((q, i) => q.o || q.fr ? null : `${i + 1}) ${oflag(i)}${(app.querySelector(`[data-t="${i}"]`) || {}).value || "—"}`).filter(Boolean).join("\n");
+    const open = "[АШ:" + ia + "]" + (st.lv ? `[ГАРСАН:${st.lv}]` : "") + "\n" + e.q.map((q, i) => q.o || q.fr ? null : `${i + 1}) ${oflag(i)}${(app.querySelector(`[data-t="${i}"]`) || {}).value || "—"}`).filter(Boolean).join("\n");
     PR = GZ.prog(ME.id);
     const n = st.n || GZ.used(PR, id) + 1;
     delete PR.A[id];
     if (PR.R[id]) {
       (PR.H[id] = PR.H[id] || []).push(PR.R[id]);
     }
-    PR.R[id] = { s: big ? big.textContent : "", code: code ? code.textContent : "", t: Date.now(), m: Math.round((Date.now() - st.t0) / 6e4), open: open.slice(0, 1200), n, vl: st.vl || "A", sent: 0 };
+    PR.R[id] = { lv: st.lv || 0, s: big ? big.textContent : "", code: code ? code.textContent : "", t: Date.now(), m: Math.round((Date.now() - st.t0) / 6e4), open: open.slice(0, 1200), n, vl: st.vl || "A", sent: 0 };
     GZ.save(ME.id, PR);
     try {
       const au = sendLink(id, e);

@@ -1185,7 +1185,7 @@ window.gzTextOk = function(t, o) {
     $$("label", CN).forEach((l) => { if (l.querySelector("textarea")) l.remove(); });
     const how = $("details.how", CN);
     if (how) how.innerHTML = '<summary>📋 Яаж хийх вэ?</summary><ol><li>Амжилтын шалгуур бүрээр өөрийгөө үнэл: 😟 хараахан / 🙂 ихэнхийг / 😎 бүрэн.</li><li><b>Харгалзуул:</b> ойлголт бүрийг тодорхойлолттой нь холбо.</li><li><b>Ялган тогтоо:</b> хичээлийн гол санааг зөв илэрхийлсэн өгүүлбэрүүдийг бүгдийг сонго.</li><li>«Дүгнэлтээ үүсгэх» дар — зөв болтол засаж болно.</li></ol>';
-    const ok = (t, d) => !/[?:]/.test(t) && !/^(Тооцоо|Хариу|Жишээ|Даалгавар|Асуулт|Мэдээ|Баримт|Кейс|Давтлага|Харьцуулалт|Зөвлөмж|Шалгуур|Үнэлгээ|Дүгнэлт)/.test(t) && !/^(Хариу|Тооцоо)/.test(d) && (d.match(/[А-Яа-яӨөҮүЁё]{3,}/g) || []).length >= 3 && t.length <= 40 && d.length <= 140 && !/Хэсэгчлэн|тайлбарласан|бичсэн/.test(d);
+    const ok = (t, d) => !/[?:]/.test(t) && !/^(Тооцоо|Хариу|Жишээ|Даалгавар|Асуулт|Мэдээ|Баримт|Кейс|Давтлага|Харьцуулалт|Зөвлөмж|Шалгуур|Үнэлгээ|Дүгнэлт)/.test(t) && !/^(Хариу|Тооцоо)/.test(d) && (d.match(/[А-Яа-яӨөҮүЁё]{3,}/g) || []).length >= 2 && t.length <= 40 && d.length <= 140 && !/Хэсэгчлэн|тайлбарласан|бичсэн/.test(d);
     const KB = [];
     (D.kb || []).forEach((k) => {
       const t = k[0], d = String(k[1] || "").replace(new RegExp("^\\s*" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*[:：—–-]\\s*"), "").replace(/\.$/, "");
@@ -1236,6 +1236,43 @@ window.gzTextOk = function(t, o) {
     box.addEventListener("change", chk);
     crs.addEventListener("click", () => setTimeout(chk, 0));
     chk();
+  }
+  const QZ = $("#quiz");
+  if (QZ && D.kb && !$(".qfr", QZ)) {
+    const ok = (t, d) => !/[?:]/.test(t) && !/^(Тооцоо|Хариу|Жишээ|Даалгавар|Асуулт|Мэдээ|Баримт|Кейс|Давтлага|Харьцуулалт|Зөвлөмж|Шалгуур|Үнэлгээ|Дүгнэлт)/.test(t) && !/^(Хариу|Тооцоо)/.test(d) && (d.match(/[А-Яа-яӨөҮүЁё]{3,}/g) || []).length >= 2 && t.length <= 40 && d.length <= 140 && !/Хэсэгчлэн|тайлбарласан|бичсэн/.test(d);
+    const KB = [];
+    D.kb.forEach((k) => {
+      const t = k[0], d = String(k[1] || "").replace(new RegExp("^\\s*" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*[:：—–-]\\s*"), "").replace(/\.$/, ""), ex = String(k[2] || "").replace(/\.$/, "");
+      if (ok(t, d) && !KB.some((x) => x[0] === t)) KB.push([t, d, /^Хариу|\?/.test(ex) ? "" : ex]);
+    });
+    if (KB.length >= 4) {
+      let sd = [...String(D.id || location.pathname) + "q"].reduce((a2, c) => a2 * 31 + c.charCodeAt(0) >>> 0, 11);
+      const rnd = () => (sd = sd * 1103515245 + 12345 >>> 0) / 4294967296, shf = (a2) => { for (let i = a2.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a2[i], a2[j]] = [a2[j], a2[i]]; } return a2; };
+      const P = shf(KB.slice()).reverse(), A = P[0], O = shf([A[0]].concat(shf(KB.filter((x) => x[0] !== A[0]).map((x) => x[0])).slice(0, 3)));
+      const M = P.slice(1, 4), useEx = M.every((m) => m[2]) && new Set(M.map((m) => m[2])).size === 3, R = shf(M.map((m, i) => i));
+      const box = document.createElement("div");
+      box.className = "qfr";
+      box.style.cssText = "margin:16px 0;padding:12px 14px;border:2px solid #1b7a8c;border-radius:14px;background:#f3fafb";
+      const sel = (c, o) => `<select class="${c}" style="font:inherit;max-width:100%;padding:4px;border-radius:6px"><option value="">— сонго —</option>${o.map((x, j) => `<option value="${j}">${esc(x)}</option>`).join("")}</select>`;
+      box.innerHTML = `<h3 style="margin:0 0 4px">📐 Бүтэцтэй даалгавар <span style="font-size:14px;font-weight:400;color:#5b7180">(шалгалтын хэлбэр)</span></h3>
+<div style="margin:8px 0"><b>1. Нэрлэ:</b> «${esc(A[1])}» — энэ аль ойлголт вэ?<br>${sel("qn", O)}</div>
+<div style="margin:8px 0"><b>2. Харгалзуул:</b> ойлголт бүрийг ${useEx ? "жишээтэй" : "тодорхойлолттой"} нь холбо.${M.map((m, r) => `<div style="margin:6px 0"><b>${esc(m[0])}</b> → ${sel("qm" + r, R.map((j) => useEx ? M[j][2] : M[j][1]))}</div>`).join("")}</div>
+<button class="qgo" style="font:inherit;font-weight:800;border:0;border-radius:999px;padding:8px 16px;background:#1b7a8c;color:#fff;cursor:pointer">Шалгах</button> <span class="qout"></span>`;
+      QZ.appendChild(box);
+      let first = null;
+      $(".qgo", box).onclick = () => {
+        const v1 = $(".qn", box).value, g1 = v1 !== "" && O[+v1] === A[0];
+        const gm = M.map((m, r) => { const v = $(".qm" + r, box).value; return v !== "" && R[+v] === r; });
+        const n = (g1 ? 1 : 0) + gm.filter(Boolean).length, sc = Math.round(n / 4 * 100);
+        $(".qn", box).style.outline = g1 ? "2px solid #2e7d32" : "2px solid #c62828";
+        gm.forEach((g, r) => $(".qm" + r, box).style.outline = g ? "2px solid #2e7d32" : "2px solid #c62828");
+        if (first == null) {
+          first = sc;
+          fire("frame", { sk: "frame", sc, msg: "бүтэцтэй даалгавар" });
+        }
+        $(".qout", box).textContent = n === 4 ? "✓ Бүгд зөв!" : `${n}/4 зөв. Улаанаар хүрээлсэн хэсгийг «Судлах» хэсгээсээ дахин хараад засаарай.`;
+      };
+    }
   }
   const ST = $("#start");
   if (ST) {

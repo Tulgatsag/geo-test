@@ -122,7 +122,7 @@ const GZ = (() => {
       const ph = PWH(id);
       if (ph) {
         if (!pw) return { needPw: 1 };
-        if ((yield pwHash(pw, id)) !== ph) return { err: "Нууц үг буруу байна. Мартсан бол багшаасаа асуугаарай." };
+        if ((yield pwHash(pw, id)) !== ph) return { err: "Нууц үг буруу байна. Мартсан бол QR картаараа нэвтэрнэ үү — нууц үг автоматаар арилна (картыг багш өгнө)." };
       }
       return saveS({ id, cls, g: cls.replace(/\D/g, ""), no: +no, name: "", k: "b", tok: hex(tok), np: ph ? 0 : 1 }, keep);
     });
@@ -161,6 +161,33 @@ const GZ = (() => {
       }
       if (!(keep ? ls.set("gz-keep", JSON.stringify(s)) : ss.set("gz-cur", JSON.stringify(s))) || !ls.set("gz-test", "1")) return { err: "Энэ хөтөч мэдээлэл хадгалахыг зөвшөөрөхгүй байна. Chrome эсвэл Safari-гаар нээнэ үү." };
       return { s };
+    });
+  }
+  function qrTok(cls, rd) {
+    return __async(this, null, function* () {
+      const m = String(rd).toUpperCase().replace(/\s|-/g, "");
+      const B = BD[cls];
+      if (!B) return { err: "Анги олдсонгүй." };
+      if (!/^[А-ЯӨҮЁ]{2}\d{8}$/.test(m)) return { err: "Регистр буруу хэлбэртэй: " + rd };
+      const bits = yield derive(m, "gzrd|" + cls), lk = (yield sha(bits.slice(0, 32))).slice(0, 12), no = B[lk];
+      if (no == null) return { err: "Энэ ангид ийм регистр алга: " + rd };
+      const id = cls + "-" + no, tok = bits.slice(32);
+      if ((yield sha(tok)).slice(0, 16) !== AUTHB[id]) return { err: "Түлхүүр таарсангүй: " + rd };
+      return { id, no: +no, code: encodeURIComponent(cls) + "." + no + "." + hex(tok) };
+    });
+  }
+  function qrLogin(str) {
+    return __async(this, null, function* () {
+      const a = String(str || "").split(".");
+      if (a.length !== 3) return { err: "QR код буруу байна." };
+      const cls = decodeURIComponent(a[0]), no = a[1], th = a[2], id = cls + "-" + no;
+      if (!AUTHB[id] || !/^[0-9a-f]+$/.test(th)) return { err: "QR код хүчингүй байна. Багшдаа хэлнэ үү." };
+      const tok = unhex(th);
+      if ((yield sha(tok)).slice(0, 16) !== AUTHB[id]) return { err: "QR код хүчингүй байна. Багшдаа хэлнэ үү." };
+      try { window.GZFB && GZFB.on && GZFB.student(id, tok).catch((e) => console.warn("gzfb", e)); } catch (e) {}
+      ls.del("gz-pw-" + id);
+      try { localStorage.setItem("gz-last-cls", cls); } catch (e) {}
+      return saveS({ id, cls, g: cls.replace(/\D/g, ""), no: +no, name: "", k: "b", tok: th, np: 0, qr: 1 }, true);
     });
   }
   const IDLE = 60 * 60 * 1e3;
@@ -637,5 +664,33 @@ const GZ = (() => {
     if (k.startsWith("av_")) s.av = k;
     return "ok";
   };
-  return { gst, gme, guestOn, guestOff, dayCodes, exDay, clsN: (c) => Object.keys(BD[c] || {}).length, tch, tme, setName, track, axp, teacherAny, CAB, XPK, LCAP, SHOP, shopOf, owns, coins, buy, SKILLS, skills, XPV, XPCAP, LEVELS, lxp, xpTotal, level, streak, stats, badges, dstr, today, syncTime, kind, limit, used, left, dayCode, checkDay, seq, avail, nextL, nextFuture, behind, soon, opensAt, isOpen, openStr, sendUrl, lcode, hasForm: () => !!(FORM && FORM.base), CLS, LES, REQ, login, loginBD, setPw, cur, logout, prog, save, done, pct, exam, teacher, title, next: { get: () => ss.get("gz-next"), set: (v) => ss.set("gz-next", v), del: () => ss.del("gz-next") } };
+  return { qrTok, qrLogin, gst, gme, guestOn, guestOff, dayCodes, exDay, clsN: (c) => Object.keys(BD[c] || {}).length, tch, tme, setName, track, axp, teacherAny, CAB, XPK, LCAP, SHOP, shopOf, owns, coins, buy, SKILLS, skills, XPV, XPCAP, LEVELS, lxp, xpTotal, level, streak, stats, badges, dstr, today, syncTime, kind, limit, used, left, dayCode, checkDay, seq, avail, nextL, nextFuture, behind, soon, opensAt, isOpen, openStr, sendUrl, lcode, hasForm: () => !!(FORM && FORM.base), CLS, LES, REQ, login, loginBD, setPw, cur, logout, prog, save, done, pct, exam, teacher, title, next: { get: () => ss.get("gz-next"), set: (v) => ss.set("gz-next", v), del: () => ss.del("gz-next") } };
+})();
+
+(function() {
+  try {
+    const m = location.hash.match(/^#qr=([^&]+)/);
+    if (!m) return;
+    const show = (t) => {
+      let d = document.getElementById("gzqr");
+      if (!d) {
+        d = document.createElement("div");
+        d.id = "gzqr";
+        d.style.cssText = "position:fixed;inset:0;z-index:9999;background:#0e4a6b;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font:700 20px/1.5 system-ui,sans-serif";
+        (document.body || document.documentElement).appendChild(d);
+      }
+      d.innerHTML = t;
+    };
+    const go = () => {
+      show("🔑 QR картаар нэвтэрч байна…");
+      GZ.qrLogin(m[1]).then((r) => {
+        if (r && r.s) {
+          history.replaceState(null, "", location.pathname);
+          location.replace(location.pathname.replace(/[^/]*$/, "") + "index.html");
+        } else show("⚠️ " + (r && r.err || "Нэвтэрч чадсангүй.") + '<br><a href="index.html" style="color:#ffd84a">Нүүр хуудас →</a>');
+      }).catch(() => show("⚠️ Алдаа гарлаа. Хуудсыг дахин нээнэ үү."));
+    };
+    document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", go) : go();
+  } catch (e) {
+  }
 })();
