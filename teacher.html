@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Багшийн самбар · Газарзүй</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2430;--mut:#667085;--acc:#1b6b5a;--line:#e3e7ee}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--acc);color:#fff;padding:14px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:19px;margin:0;flex:1}header button{background:#fff;color:var(--acc);border:0;border-radius:999px;padding:7px 14px;font-weight:700;cursor:pointer}
+main{max-width:1200px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi b{display:block;font-size:26px}.kpi span{color:var(--mut);font-size:13px}
+.flt{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.flt select,.flt input{padding:8px 10px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
+.btn.sec{background:#fff;color:var(--acc);border:1px solid var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:#f1f4f8;position:sticky;top:0}td.m{color:var(--mut);white-space:nowrap}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;background:#eef4f2;color:var(--acc);font-size:12px;font-weight:700}
+.new{animation:fl 2.5s}@keyframes fl{from{background:#fff3c4}to{background:transparent}}
+#login{max-width:420px;margin:60px auto;text-align:center}
+.mut{color:var(--mut)}.err{color:#b3261e}
+.wrap{overflow:auto;max-height:70vh}
+</style>
+<script src="config.js"></script>
+<script src="gzfb.js"></script>
+</head>
+<body>
+<header><h1>🗂 Багшийн самбар · Газарзүй</h1><span id="live" class="mut" style="color:#d7efe8"></span><button id="out" hidden>Гарах</button></header>
+<main>
+  <section id="login" class="card" hidden>
+    <h2 style="margin-top:0">Багш нэвтрэх</h2>
+    <p class="mut">Өөрийн Google бүртгэлээр (excursion201609@gmail.com) нэвтэрнэ.</p>
+    <button class="btn" id="g" style="width:100%">G&nbsp; Google-ээр нэвтрэх</button>
+    <p id="ge" class="err"></p>
+    <p class="mut" style="font-size:13px">Сурагч уу? <a href="index.html">Сурагчийн хуудас руу</a></p>
+  </section>
+  <section id="app" hidden>
+    <div class="card kpis" id="kpis"></div>
+    <div class="card">
+      <div class="flt">
+        <select id="fc"><option value="">Бүх анги</option></select>
+        <select id="ft"><option value="">Бүх төрөл</option></select>
+        <select id="fd"><option value="1">Өнөөдөр</option><option value="7" selected>Сүүлийн 7 хоног</option><option value="30">30 хоног</option><option value="0">Бүгд</option></select>
+        <input id="fq" type="search" placeholder="Нэр, анги, хичээлээр хайх…" style="flex:1;min-width:180px">
+        <button class="btn sec" id="csv">⬇ CSV</button>
+      </div>
+    </div>
+    <div class="card"><div class="wrap"><table><thead><tr><th>Цаг</th><th>Сурагч</th><th>Төрөл</th><th>Хичээл / шалгалт</th><th>Үр дүн</th><th>Хариулт</th></tr></thead><tbody id="tb"></tbody></table></div><p id="cnt" class="mut"></p></div>
+    <div class="card" id="setup" hidden>
+      <b>Анхны тохиргоо:</b> сурагчдын жагсаалтыг (кодын хэш) системд оруулна. Нэг л удаа хийнэ.
+      <button class="btn" id="seed" style="margin-left:8px">Жагсаалт оруулах</button> <span id="se" class="mut"></span>
+    </div>
+  </section>
+</main>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TY=[['Хичээл','📘'],['Гэрийн','🏠'],['Шалгалт','📝'],['Санал','⭐'],['Хүндрэл','⚠️'],['Асуулт','❓'],['Тэмцээн','🏆'],['Атлас','🗺']];
+const ic=t=>(TY.find(x=>String(t).startsWith(x[0]))||['','•'])[1];
+const cls=s=>String(s).split('-')[0];
+const fmt=d=>d?d.toLocaleString('mn-MN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'…';
+let ALL=[],seen=new Set(),first=true,unsub=null;
+if(!window.GZFB||!GZFB.on){document.body.innerHTML='<main><div class="card err">Firebase тохиргоо (config.js) алга байна.</div></main>';return;}
+$('g').onclick=async()=>{$('ge').textContent='⏳';try{await GZFB.teacher();}catch(e){$('ge').textContent='Нэвтэрч чадсангүй: '+(e.code||e.message)}};
+$('out').onclick=()=>GZFB.logout().then(()=>location.reload());
+function show(){
+  const s=GZFB.state;
+  if(!s.user||!s.teacher){$('login').hidden=false;$('app').hidden=true;$('out').hidden=!s.user;if(s.user&&!s.teacher)$('ge').textContent='Энэ бүртгэл багшийн эрхгүй.';if(unsub){unsub();unsub=null}return;}
+  $('login').hidden=true;$('app').hidden=false;$('out').hidden=false;
+  if(!unsub) unsub=GZFB.watchSubs((rows,err)=>{
+    if(err){$('live').textContent='⚠️ '+(err.code||err.message);return}
+    if(!first) rows.forEach(r=>{if(!seen.has(r.id))r._new=1});
+    rows.forEach(r=>seen.add(r.id));first=false;ALL=rows;
+    $('live').textContent='⚡ Шууд · '+new Date().toLocaleTimeString('mn-MN',{hour:'2-digit',minute:'2-digit'});
+    $('setup').hidden=rows.length>0;
+    opts();render();
+  });
+}
+function opts(){
+  const fc=$('fc'),ft=$('ft'),vc=fc.value,vt=ft.value;
+  const C=[...new Set(ALL.map(r=>cls(r.sid)))].sort((a,b)=>parseInt(a)-parseInt(b)||a.localeCompare(b));
+  const T=[...new Set(ALL.map(r=>String(r.type).replace(/\s*\(.*\)$/,'')))].sort();
+  fc.innerHTML='<option value="">Бүх анги</option>'+C.map(c=>`<option${c===vc?' selected':''}>${esc(c)}</option>`).join('');
+  ft.innerHTML='<option value="">Бүх төрөл</option>'+T.map(c=>`<option${c===vt?' selected':''}>${esc(c)}</option>`).join('');
+}
+function rowsF(){
+  const c=$('fc').value,t=$('ft').value,d=+$('fd').value,q=$('fq').value.trim().toLowerCase();
+  const lim=d?Date.now()-(d===1?(Date.now()-new Date().setHours(0,0,0,0)):d*864e5):0;
+  return ALL.filter(r=>(!c||cls(r.sid)===c)&&(!t||String(r.type).startsWith(t))&&(!lim||!r.ts||+r.ts>=lim)&&(!q||(r.sid+' '+r.name+' '+r.item+' '+r.res).toLowerCase().includes(q)));
+}
+function render(){
+  const R=rowsF(),td=new Date().setHours(0,0,0,0),T=ALL.filter(r=>!r.ts||+r.ts>=td);
+  const k=(lab,n)=>`<div class="kpi"><b>${n}</b><span>${lab}</span></div>`;
+  $('kpis').innerHTML=k('Өнөөдрийн илгээлт',T.length)+k('📝 Шалгалт (өнөөдөр)',T.filter(r=>/^Шалгалт/.test(r.type)).length)+k('📘 Хичээл (өнөөдөр)',T.filter(r=>/^Хичээл/.test(r.type)).length)+k('🏠 Гэрийн даалгавар',T.filter(r=>/^Гэрийн/.test(r.type)).length)+k('Идэвхтэй сурагч (өнөөдөр)',new Set(T.map(r=>r.sid)).size);
+  $('tb').innerHTML=R.slice(0,1500).map(r=>`<tr class="${r._new?'new':''}"><td class="m">${fmt(r.ts)}</td><td><b>${esc(r.sid)}</b> ${esc(r.name)}</td><td>${ic(r.type)} ${esc(r.type)}</td><td>${esc(r.item)}</td><td><span class="tag">${esc(r.res)}</span></td><td style="max-width:360px;font-size:13px;white-space:pre-wrap">${esc(String(r.open||'').slice(0,300))}</td></tr>`).join('')||'<tr><td colspan="6" class="mut">Илгээлт алга.</td></tr>';
+  $('cnt').textContent=R.length+' мөр'+(R.length>1500?' (эхний 1500-г харуулав)':'');
+}
+['fc','ft','fd'].forEach(i=>$(i).onchange=render);$('fq').oninput=render;
+$('csv').onclick=()=>{const R=rowsF();const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const s='﻿'+[['Цаг','Сурагч','Нэр','Төрөл','Хичээл/шалгалт','Үр дүн','Код','Хариулт'].join(',')].concat(R.map(r=>[r.ts?r.ts.toISOString():'',r.sid,r.name,r.type,r.item,r.res,r.code,r.open].map(q).join(','))).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/csv'}));a.download='gazarzui_dun.csv';a.click();};
+$('seed').onclick=async()=>{$('se').textContent='⏳';try{const r=await fetch('roster_seed.json');const n=await GZFB.seedRoster(await r.json());$('se').textContent='✓ '+n+' сурагч орлоо.';}catch(e){$('se').textContent='Алдаа: '+(e.code||e.message)}};
+document.addEventListener('gzfb-auth',show);GZFB.ready.then(show);
+})();
+</script>
+</body>
+</html>

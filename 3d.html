@@ -1,0 +1,92 @@
+<!doctype html><html lang="mn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>🧊 3D үзүүлэн · Газарзүй</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#0d1b2a;color:#e8f1f8}
+header{background:#13304a;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}header a{color:#9fd3ff}header h1{font-size:18px;margin:0;flex:1}
+nav{display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px}nav button{border:0;border-radius:10px;padding:8px 12px;font:inherit;background:#1e4466;color:#fff;cursor:pointer}nav button.on{background:#ffb703;color:#14202a;font-weight:700}
+#st{position:relative;height:62vh;min-height:320px;touch-action:none}#st canvas{display:block;width:100%;height:100%}
+#lab{position:absolute;inset:0;pointer-events:none}#lab span{position:absolute;transform:translate(-50%,-50%);background:rgba(0,0,0,.55);padding:2px 6px;border-radius:6px;font-size:13px;white-space:nowrap}
+.pn{padding:10px 14px;max-width:900px;margin:0 auto}.pn input[type=range]{width:100%}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.q{background:#13304a;border-radius:12px;padding:10px 12px;margin-top:10px}.q button{border:0;border-radius:8px;padding:7px 10px;margin:3px;background:#24527a;color:#fff;font:inherit;cursor:pointer}
+.q button.ok{background:#2e9d5b}.q button.no{background:#b5453a}.tip{color:#9fb6c9;font-size:14px}
+#err{display:none;padding:20px}
+</style></head><body>
+<header><a href="index.html">← Нүүр</a><h1>🧊 3D үзүүлэн</h1><span class="tip">Чирж эргүүл · 2 хуруугаар/дугуйгаар ойртуул</span></header>
+<nav id="nv"></nav>
+<div id="st"><div id="lab"></div></div>
+<div class="pn"><div id="ctl"></div><div class="q" id="qz"></div><p class="tip">Санаа: gazarzui.mn-ийн 3D үзүүлэн. Энэ хуудсанд 4 загвар байна; хичээл бүр тохирох загвар руу холбоосоор орно.</p></div>
+<p id="err">Таны хөтөч 3D (WebGL) дэмжихгүй байна. Chrome-оо шинэчилж эсвэл компьютерээр нээнэ үү.</p>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+if(!window.THREE){document.getElementById('err').style.display='block';return}
+const st=document.getElementById('st'),lab=document.getElementById('lab'),ctl=document.getElementById('ctl'),qz=document.getElementById('qz');
+let R;try{R=new THREE.WebGLRenderer({antialias:true});}catch(e){document.getElementById('err').style.display='block';return}
+R.setPixelRatio(Math.min(2,window.devicePixelRatio||1));st.insertBefore(R.domElement,lab);
+const cam=new THREE.PerspectiveCamera(45,1,.1,1000);let sc,labels=[],tick=null,rotY=.4,rotX=.25,dist=14,auto=true;
+function size(){const w=st.clientWidth,h=st.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}window.addEventListener('resize',size);
+// хулгана/хуруугаар эргүүлэх
+let drag=null,pinch=0;const P=e=>e.touches?e.touches[0]:e;
+st.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};auto=false;st.setPointerCapture(e.pointerId)});
+st.addEventListener('pointermove',e=>{if(!drag)return;rotY+=(e.clientX-drag.x)*.01;rotX=Math.max(-1.4,Math.min(1.4,rotX+(e.clientY-drag.y)*.01));drag={x:e.clientX,y:e.clientY}});
+st.addEventListener('pointerup',()=>drag=null);st.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(4,Math.min(40,dist*(e.deltaY>0?1.1:.9)))},{passive:false});
+st.addEventListener('touchmove',e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(pinch)dist=Math.max(4,Math.min(40,dist*pinch/d));pinch=d}},{passive:true});
+st.addEventListener('touchend',()=>pinch=0);
+const L=(txt,obj,off)=>{const s=document.createElement('span');s.textContent=txt;lab.appendChild(s);labels.push({s,obj,off:off||new THREE.Vector3()})};
+const mat=(c,o)=>new THREE.MeshPhongMaterial(Object.assign({color:c,shininess:20},o||{}));
+function quiz(arr){qz.innerHTML='';arr.forEach(([q,opts,a,ex])=>{const d=document.createElement('div');d.innerHTML='<b>❓ '+q+'</b><br>';opts.forEach((o,i)=>{const b=document.createElement('button');b.textContent=o;b.onclick=()=>{b.className=i===a?'ok':'no';if(i===a){const p=document.createElement('div');p.className='tip';p.textContent='✓ '+ex;d.appendChild(p)}};d.appendChild(b)});qz.appendChild(d)})}
+function base(){sc=new THREE.Scene();sc.add(new THREE.AmbientLight(0xffffff,.45));const dl=new THREE.DirectionalLight(0xffffff,.9);dl.position.set(8,10,6);sc.add(dl);labels.forEach(l=>l.s.remove());labels=[];ctl.innerHTML='';tick=null;auto=true;rotY=.4;rotX=.25;return dl}
+const M={
+earth:{t:'🌍 Дэлхийн дотоод бүтэц',f(){base();dist=17;auto=false;rotY=2.25;rotX=.35;const g=new THREE.Group();sc.add(g);
+ const lay=[['Цөмийн дотоод хэсэг (хатуу)',1.2,0xffe08a],['Цөмийн гадна хэсэг (шингэн)',2.2,0xff9f43],['Мантийн доод хэсэг',3.3,0xd35400],['Мантийн дээд хэсэг',4.0,0xe67e22],['Царцдас (5–70 км)',4.25,0x6b8e23]];
+ let rin=0;lay.forEach(([n,r,c],i)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,48,32,0,Math.PI*1.5),mat(c,{side:THREE.DoubleSide}));g.add(m);
+  const cap=new THREE.Mesh(new THREE.CircleGeometry(r,48,Math.PI/2,Math.PI),mat(c,{side:THREE.DoubleSide}));cap.position.z=.001*i;g.add(cap);const cap2=new THREE.Mesh(new THREE.CircleGeometry(r,48,Math.PI/2,Math.PI),mat(c,{side:THREE.DoubleSide}));cap2.rotation.y=-Math.PI/2;cap2.position.x=.001*i;g.add(cap2);
+  const mid=(rin+r)/2,th=(i===0?0:[0,28,48,64,80][i])*Math.PI/180,pp=new THREE.Object3D();pp.position.set(-mid*Math.cos(th),mid*Math.sin(th),.05);g.add(pp);L(n,pp);rin=r});
+ tick=()=>{g.rotation.y=rotY;g.rotation.x=rotX};
+ ctl.innerHTML='<p class="tip">Дөрөвний нэгийг нь зүсэж харуулав. Радиус ≈ 6371 км: царцдас 5–70 км · мантий 2900 км хүртэл · цөмийн гадна хэсэг 2900–5100 км (шингэн төмөр, никель) · цөмийн дотоод хэсэг 5100–6371 км (хатуу, ~5000 °C+).</p>';
+ quiz([['Дэлхийн аль хэсэг шингэн төлөвтэй вэ?',['Царцдас','Цөмийн гадна хэсэг','Цөмийн дотоод хэсэг'],1,'Цөмийн гадна хэсэг шингэн төмөр-никель; түүний хөдөлгөөн соронзон орон үүсгэнэ.'],['Хамгийн нимгэн давхарга аль нь вэ?',['Царцдас','Мантий','Цөм'],0,'Царцдас далайн доор 5–10 км, тивийн доор 30–70 км.']])}},
+atm:{t:'☁️ Агаар мандлын үе давхарга',f(){base();dist=17;auto=false;rotY=2.6;rotX=.2;const g=new THREE.Group();sc.add(g);
+ const E=new THREE.Mesh(new THREE.SphereGeometry(3,48,32),mat(0x2e86de));g.add(E);
+ const lay=[['Тропосфер 0–12 км · цаг агаар',3.35,0x74b9ff,.35],['Стратосфер 12–50 км · озоны давхарга',3.8,0xa29bfe,.25],['Мезосфер 50–85 км · солир шатна',4.3,0x81ecec,.18],['Термосфер 85–600 км · туйлын туяа',5.0,0xffeaa7,.12],['Экзосфер 600+ км · хиймэл дагуул',5.9,0xdfe6e9,.07]];
+ lay.forEach(([n,r,c,o],i)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,48,32,0,Math.PI*1.6),mat(c,{transparent:true,opacity:o,side:THREE.DoubleSide,depthWrite:false}));g.add(m);const rm=(i?lay[i-1][1]:3)/2+r/2,th=[-40,-15,10,35,60][i]*Math.PI/180,p=new THREE.Object3D();p.position.set(-rm*Math.cos(th),rm*Math.sin(th),0);g.add(p);L(n,p)});
+ tick=()=>{g.rotation.y=rotY;g.rotation.x=rotX};
+ ctl.innerHTML='<div class="row"><label>Өндөр (км): <b id="hv">0</b></label><input type="range" min="0" max="120" value="0" id="h"></div><p id="ht" class="tip"></p>';
+ const T=h=>h<=11?15-6.5*h:h<=20?-56.5:h<=47?-56.5+(h-20)*2.1:h<=51?0:h<=85?-2.5*(h-51):-90+(h-85)*4;
+ const up=()=>{const h=+document.getElementById('h').value;document.getElementById('hv').textContent=h;document.getElementById('ht').textContent=`Температур ≈ ${Math.round(T(h))} °C · ${h<=12?'тропосфер: өндөрт гарах тусам 100 м тутамд 0,65 °C хүйтэрнэ':h<=50?'стратосфер: озон хэт ягаан туяа шингээж дулаарна':h<=85?'мезосфер: хамгийн хүйтэн давхарга':'термосфер: нарны туяагаар маш халуун'}`};document.getElementById('h').oninput=up;up();
+ quiz([['Цаг агаарын үзэгдэл аль давхаргад явагддаг вэ?',['Тропосфер','Стратосфер','Термосфер'],0,'Агаарын массын 80% ба бараг бүх усны уур тропосферт байдаг.'],['Озоны давхарга хаана байдаг вэ?',['Тропосфер','Стратосфер','Мезосфер'],1,'Стратосферт (20–30 км) хэт ягаан туяаг шингээдэг.']])}},
+moon:{t:'🌗 Нар–Дэлхий–Сар: хиртэлт, сарны хувирал, түрлэг',f(){const dl=base();dist=18;dl.position.set(-30,0,0);
+ const sun=new THREE.Mesh(new THREE.SphereGeometry(1.6,32,24),new THREE.MeshBasicMaterial({color:0xffd166}));sun.position.set(-9,0,0);sc.add(sun);L('Нар',sun,new THREE.Vector3(0,2.1,0));
+ const pl=new THREE.PointLight(0xffffff,1.4);pl.position.copy(sun.position);sc.add(pl);dl.intensity=0;
+ const E=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),mat(0x2e86de));sc.add(E);L('Дэлхий',E,new THREE.Vector3(0,1.5,0));
+ const tide=new THREE.Mesh(new THREE.SphereGeometry(1.12,32,24),mat(0x48dbfb,{transparent:true,opacity:.35}));sc.add(tide);
+ const Mo=new THREE.Mesh(new THREE.SphereGeometry(.35,24,16),mat(0xdddddd));sc.add(Mo);L('Сар',Mo,new THREE.Vector3(0,.7,0));
+ const orbit=new THREE.Mesh(new THREE.RingGeometry(3.98,4.02,96),new THREE.MeshBasicMaterial({color:0x557799,side:THREE.DoubleSide}));orbit.rotation.x=Math.PI/2;sc.add(orbit);
+ let a=0;ctl.innerHTML='<div class="row"><label>Сарны байрлал</label><input type="range" min="0" max="360" value="0" id="ma"><button id="pl" style="border:0;border-radius:8px;padding:6px 10px">▶</button></div><p id="mt" class="tip"></p>';let run=false;
+ document.getElementById('pl').onclick=e=>{run=!run;e.target.textContent=run?'⏸':'▶'};document.getElementById('ma').oninput=e=>{a=+e.target.value};
+ const ph=d=>{d=((d%360)+360)%360;return d<20||d>340?'🌑 Шинэ сар — Нар, Сар нэг талд. Энэ үед <b>нарны хиртэлт</b> болж болно; түрлэг хүчтэй (сизиги)':d<70?'🌒 Шинэ сарны дараах хавирган сар':d<110?'🌓 Тэргэл сарын эхний хагас (дөрвөний нэг) — түрлэг сул':d<160?'🌔 Дүүрэх сар':d<200?'🌕 Тэргэл сар — Дэлхий дунд нь. <b>Сарны хиртэлт</b> болж болно; түрлэг хүчтэй':d<250?'🌖 Хасах сар':d<290?'🌗 Сүүлийн дөрөвний нэг — түрлэг сул':'🌘 Хуучин хавирган сар'};
+ tick=()=>{if(run){a=(a+.6)%360;document.getElementById('ma').value=a}const r=a*Math.PI/180;Mo.position.set(4*Math.cos(r+Math.PI),0,-4*Math.sin(r+Math.PI));
+  tide.scale.set(1+.12*Math.abs(Math.cos(r)),1,1+.12*Math.abs(Math.sin(r))*0);tide.rotation.y=-r;E.rotation.y+=.01;
+  document.getElementById('mt').innerHTML=ph(a)+' · цэнхэр бүрхүүл = далайн усны түрлэг (Сар руу ба эсрэг тал руу товойно)';
+  cam.position.set(dist*Math.sin(rotY)*Math.cos(rotX),dist*Math.sin(rotX),dist*Math.cos(rotY)*Math.cos(rotX));cam.lookAt(0,0,0);return true};
+ quiz([['Нарны хиртэлт сарны аль үед болдог вэ?',['Шинэ сар','Тэргэл сар','Дөрөвний нэг'],0,'Сар Нар, Дэлхийн дунд орж сүүдэр нь Дэлхий дээр тусна.'],['Түрлэг хамгийн хүчтэй нь хэзээ вэ?',['Шинэ ба тэргэл сарын үед','Зөвхөн тэргэл сард','Дөрөвний нэгийн үед'],0,'Нар, Сар, Дэлхий нэг шулуун дээр орох үед татах хүч нийлж түрлэг өндөр (сизиги) болно.']])}},
+volc:{t:'🌋 Галт уул ба хавтангийн зааг',f(){base();dist=15;const g=new THREE.Group();sc.add(g);
+ const cr=new THREE.Mesh(new THREE.BoxGeometry(10,1.2,6),mat(0x8d6e63,{transparent:true,opacity:.5}));cr.position.y=-1;g.add(cr);L('Царцдас',cr,new THREE.Vector3(-4,0,3));
+ const ma=new THREE.Mesh(new THREE.BoxGeometry(10,2.4,6),mat(0xe17055,{transparent:true,opacity:.45}));ma.position.y=-2.8;g.add(ma);L('Мантий (магм)',ma,new THREE.Vector3(-3.5,0,3));
+ const cone=new THREE.Mesh(new THREE.ConeGeometry(2.6,3,40,1,true),mat(0x6d4c41,{side:THREE.DoubleSide,transparent:true,opacity:.6}));cone.position.y=1.1;g.add(cone);L('Галт уулын конус',cone,new THREE.Vector3(2.4,0,0));
+ const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.22,.35,4.6,16),mat(0xff5722,{emissive:0x661100}));pipe.position.y=.2;g.add(pipe);
+ const ch=new THREE.Mesh(new THREE.SphereGeometry(1.2,24,16),mat(0xff7043,{emissive:0x551100}));ch.scale.y=.5;ch.position.y=-2;g.add(ch);L('Магмын тогтоол',ch,new THREE.Vector3(0,-1,1.4));
+ const crat=new THREE.Object3D();crat.position.y=2.7;g.add(crat);L('Тогоо',crat);
+ const P=[];for(let i=0;i<60;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.08+Math.random()*.1,8,6),mat(0x555555));p.userData={t:Math.random()*3,v:Math.random()*.03+.02,dx:(Math.random()-.5)*.04,dz:(Math.random()-.5)*.04};g.add(p);P.push(p)}
+ let erupt=.5;ctl.innerHTML='<div class="row"><label>Дэлбэрэлтийн хүч</label><input type="range" min="0" max="1" step="0.05" value="0.5" id="er"></div><p class="tip">Магм (хайлсан чулуулаг) мантиас дээш хөөрч тогтоолд хуримтлагдаад, даралт ихсэхэд суваг (хоолой)-оор тогоогоор гадагшилна → лаав, үнс, хий. Галт уул ихэвчлэн хавтангийн зааг (Номхон далайн «Галт цагираг») ба халуун цэг (Хавай) дээр үүснэ. Монголд: Хорго, Тарвагатайн унтарсан галт уулс.</p>';
+ document.getElementById('er').oninput=e=>erupt=+e.target.value;
+ tick=()=>{g.rotation.y=rotY;g.rotation.x=rotX*.6;P.forEach(p=>{const u=p.userData;u.t+=u.v*(.3+erupt*2);if(u.t>3||erupt<.05){u.t=0}p.visible=erupt>.05;p.position.set(u.dx*u.t*60*erupt,2.6+u.t*erupt*2.2-u.t*u.t*.25,u.dz*u.t*60*erupt)})};
+ quiz([['Магм гадагшилж урссаныг юу гэх вэ?',['Лаав','Тогтоол','Тогоо'],0,'Гадаргуу дээр гарсан магмыг лаав гэнэ.'],['Монголын унтарсан галт уул аль нь вэ?',['Хорго','Отгонтэнгэр','Хүйтэн оргил'],0,'Хорго — Архангай аймагт, Тэрхийн цагаан нуурын хажууд.']])}}};
+const nv=document.getElementById('nv');let cur=(location.hash||'#earth').slice(1);if(!M[cur])cur='earth';
+const go=k=>{cur=k;location.hash=k;nv.querySelectorAll('button').forEach(b=>b.className=b.dataset.k===k?'on':'');M[k].f();size()};
+Object.entries(M).forEach(([k,m])=>{const b=document.createElement('button');b.dataset.k=k;b.textContent=m.t;b.onclick=()=>go(k);nv.appendChild(b)});
+go(cur);
+const v=new THREE.Vector3();
+(function loop(){requestAnimationFrame(loop);if(auto)rotY+=.003;const custom=tick&&tick();if(!custom){cam.position.set(0,0,dist);cam.lookAt(0,0,0)}R.render(sc,cam);
+ const w=st.clientWidth,h=st.clientHeight;labels.forEach(l=>{l.obj.getWorldPosition(v);v.add(l.off);v.project(cam);l.s.style.display=v.z<1?'':'none';l.s.style.left=((v.x+1)/2*w)+'px';l.s.style.top=((1-v.y)/2*h)+'px'})})();
+})();
+</script></body></html>
