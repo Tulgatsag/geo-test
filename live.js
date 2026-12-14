@@ -10,7 +10,7 @@
   box.style.cssText = "max-width:1100px;margin:14px auto;background:#fff;border:2px solid #1b7a8c;border-radius:16px;padding:14px 16px;font:15px/1.5 system-ui,sans-serif;color:#17324a";
   box.hidden = true;
   box.innerHTML =
-    '<h2 style="margin:0 0 6px;font-size:20px">🎛 Хичээл удирдах <span style="font-weight:400;font-size:14px;color:#5b7180">(Whalebook · 3–4-р улирал)</span></h2>' +
+    '<h2 style="margin:0 0 6px;font-size:20px">🎛 Хичээл удирдах <span style="font-weight:400;font-size:14px;color:#5b7180">(Whalebook · 2–4-р улирал)</span></h2>' +
     '<p style="margin:0 0 8px;color:#5b7180;font-size:14px">Анги, хичээлээ сонгоод «Эхлүүлэх» дарна. Сурагчдын Whalebook дээр хичээл таны сонгосон хэсэг рүү автоматаар шилжиж, урагшлах хэсгүүд түгжигдэнэ.</p>' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
     '<label>Анги <select id="lvc"></select></label>' +
@@ -32,10 +32,13 @@
   var g = function () { return ($("lvc").value || "").replace(/\D/g, ""); };
   var lessons = function () {
     var rows = (GZ.LES[g()] || []);
-    return rows.filter(function (r) { return $("lva").checked || (r[2] && r[2] >= "2027-01-01" && !/^9999/.test(r[2])); });
+    return rows.filter(function (r) { return $("lva").checked || (r[2] && r[2] >= "2026-11-01" && !/^9999/.test(r[2])); });
   };
   var fill = function () {
-    $("lvl").innerHTML = lessons().map(function (r) { return '<option value="g' + g() + "_" + r[0] + '">№' + r[0] + " · " + esc(r[1]) + (r[2] ? " (" + r[2].slice(5) + ")" : "") + "</option>"; }).join("");
+    var term = function (r) { return !r[2] || /^9999/.test(r[2]) ? "Бусад" : r[2] < "2026-11-01" ? "1-р улирал" : r[2] < "2027-01-01" ? "2-р улирал" : "3–4-р улирал"; };
+    var grp = {};
+    lessons().forEach(function (r) { (grp[term(r)] = grp[term(r)] || []).push(r); });
+    $("lvl").innerHTML = Object.keys(grp).map(function (k) { return '<optgroup label="' + k + '">' + grp[k].map(function (r) { return '<option value="g' + g() + "_" + r[0] + '">№' + r[0] + " · " + esc(r[1]) + (r[2] ? " (" + r[2].slice(5) + ")" : "") + "</option>"; }).join("") + "</optgroup>"; }).join("");
     $("lvk").innerHTML = lessons().map(function (r) {
       var u = base + "l/g" + g() + "_" + r[0] + ".html";
       return '<div style="display:flex;gap:6px;align-items:center;margin:3px 0"><button class="lvx" data-u="' + esc(u) + '" style="padding:3px 10px;font-size:13px">Хуулах</button><span>№' + r[0] + " · " + esc(r[1]) + "</span></div>";
